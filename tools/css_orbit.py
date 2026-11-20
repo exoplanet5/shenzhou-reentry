@@ -6,14 +6,17 @@ ephemeris (OEM) published by CMSA. That ephemeris includes planned manoeuvres, s
 describe the orbit the station will actually be in. Each segment is valid forward from its epoch: consecutive
 segments agree to under 1 km at the next segment's epoch, and disagree by several km the other way.
 
-    1. The segments after the last manoeuvre are sampled every 10 min over their own 6 h and one SGP4 element set
+    1. A manoeuvre shows as a segment that fails to continue into its successor, or as a step in mean motion between
+       consecutive segments (a reboost of ~3 km is ~0.011 rev/day; the segment-to-segment scatter is under 0.001).
+       Its time is estimated where the orbits before and after it come closest.
+       The segments after the last manoeuvre are sampled every 10 min over their own 6 h and one SGP4 element set
        (mean elements and B*) is fitted to them. Its B* is the mean drag of those days, carried forward.
     2. That set is propagated to the requested UTC dates and every pass of the ground track near the landing site
        is listed, with the signed cross-track miss. The site sits at the top of the ground track (its geodetic
        latitude equals the highest latitude of a 41.47 deg orbit), so the track crosses it heading east.
     3. For each date asked for, the pass with the smallest miss becomes a mission file for model/shenzhou_reentry.py.
 
-    ~/.venvs/astro313/bin/python tools/css_orbit.py --supgp model/elements/css_supgp_2026-11-11.tle \
+    ~/.venvs/astro313/bin/python tools/css_orbit.py --supgp model/elements/css_supgp_2026-11-20.tle \
         --dates 2026-11-29 --id sz23 --name Shenzhou-23 --norad 69180 --intl 26113A
 
 Outputs: out/<id>_orbit_forecast.json (fitted set, fit residuals, drag sensitivity, all passes) and
@@ -30,6 +33,7 @@ sys.path.insert(0, str(ROOT / 'model'))
 import shenzhou_reentry as R
 
 SEGMENT_H = 6.0                    # each supplemental segment covers the 6 h after its epoch
+STEP_N = 0.004                     # rev/day: a mean-motion step larger than this between segments is a manoeuvre
 LANDING_AFTER_PASS_S = 927.0       # Shenzhou-20: touchdown 01:34:30, its orbit's closest pass 01:19:03 UTC
 IGNITION_BEFORE_PASS_S = 1998.0    # Shenzhou-20: ignition 00:45:45, same pass
 
@@ -84,16 +88,47 @@ def load_segments(path):
     return out
 
 
-def after_last_manoeuvre(segs, tol_km=2.0):
-    """Index of the first segment after the last one that fails to continue into its successor."""
+def after_last_manoeuvre(segs, tol_km=2.0, tol_n=STEP_N):
+    """Index of the first segment after the last manoeuvre: after a segment that fails to continue into its successor
+    (position jump at the successor's epoch), or after a step in mean motion. A reboost close to a segment boundary
+    shows only as the step (23 Nov 2026: 1.1 km at the boundary, -0.0116 rev/day)."""
     first = 0
     for k in range(len(segs) - 1):
         t = segs[k + 1]['epoch']
-        ra, va = teme(segs[k]['sat'], t)
+        ra, _ = teme(segs[k]['sat'], t)
         rb, _ = teme(segs[k + 1]['sat'], t)
-        if np.linalg.norm(ra - rb) > tol_km:
+        if np.linalg.norm(ra - rb) > tol_km or abs(segs[k + 1]['n'] - segs[k]['n']) > tol_n:
             first = k + 1
     return first
+
+
+def manoeuvre_time(segs, k0):
+    """Estimated time of the manoeuvre before segment k0: where the orbit after it comes closest to the orbit before it.
+    The orbit before is the segment just before k0, or the one before that if it straddles the burn (whichever comes
+    closer). Returns (time, closest distance km)."""
+    post, best = segs[k0], None
+    for pre in segs[max(k0 - 2, 0):k0]:
+        t0 = pre['epoch']
+        ts = [t0 + timedelta(minutes=m) for m in range(int((post['epoch'] - t0).total_seconds() / 60 + SEGMENT_H * 60) + 1)]
+        d = [float(np.linalg.norm(teme(pre['sat'], t)[0] - teme(post['sat'], t)[0])) for t in ts]
+        k = int(np.argmin(d))
+        if best is None or d[k] < best[1]:
+            best = (ts[k], d[k])
+    return best
+
+
+def latest_supgp():
+    files = sorted((ROOT / 'model' / 'elements').glob('css_supgp_*.tle'))
+    return str(files[-1]) if files else None
+
+
+def fetched_date(path):
+    """Fetch date of an element file: from its name (css_supgp_YYYY-MM-DD.tle), else its modification time."""
+    stem = Path(path).stem.rsplit('_', 1)[-1]
+    try:
+        return datetime.strptime(stem, '%Y-%m-%d').strftime('%Y-%m-%d')
+    except ValueError:
+        return datetime.fromtimestamp(Path(path).stat().st_mtime, timezone.utc).strftime('%Y-%m-%d')
 
 
 def fit(segs, satnum):
@@ -160,7 +195,7 @@ def passes(sat, t0, t1, site, h_site, limit_km=400.0):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--supgp', default=str(ROOT / 'model' / 'elements' / 'css_supgp_2026-11-11.tle'))
+    ap.add_argument('--supgp', default=latest_supgp(), help='supplemental GP file (default: the latest in model/elements)')
     ap.add_argument('--dates', nargs='+', default=['2026-11-29'], help='UTC dates of the landing')
     ap.add_argument('--id', default='sz23')
     ap.add_argument('--name', default='Shenzhou-23')
@@ -174,8 +209,10 @@ def main():
     k0 = after_last_manoeuvre(segs)
     used = segs[k0:]
     print(f'{len(segs)} segments {R.iso(segs[0]["epoch"])} to {R.iso(segs[-1]["epoch"] + timedelta(hours=SEGMENT_H))}')
+    t_man = None
     if k0:
-        print(f'manoeuvre inside {segs[k0 - 1]["name"]} ({R.iso(segs[k0 - 1]["epoch"])} + {SEGMENT_H:.0f} h): mean motion '
+        t_man, gap = manoeuvre_time(segs, k0)
+        print(f'manoeuvre at about {R.iso(t_man)[:16]} UTC (orbits before and after it {gap:.2f} km apart there): mean motion '
               f'{segs[k0 - 2]["n"]:.5f} -> {segs[k0]["n"]:.5f} rev/day; fitting the {len(used)} segments after it')
     x, epoch, sat_of, stats = fit(used, a.norad)
     l1, l2 = make_tle(a.norad, a.intl, epoch, x)
@@ -216,14 +253,15 @@ def main():
             chosen[d] = min(day, key=lambda p: abs(p['cross_track_km']))
     out = ROOT / 'out'
     out.mkdir(exist_ok=True)
-    src = Path(a.supgp)
+    src = Path(a.supgp).resolve()
     forecast = dict(
         object=dict(name='CSS (Tianhe)', norad=48274, used_for=a.name),
         source=dict(file=str(src.relative_to(ROOT)) if src.is_relative_to(ROOT) else src.name,
-                    url='https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?CATNR=48274&FORMAT=tle',
+                    url='https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?CATNR=48274&FORMAT=tle', fetched=fetched_date(src),
                     note='CelesTrak supplemental GP (data source CSS-E): 6 h segments fitted to the ephemeris published by CMSA.'),
         segments=[dict(name=s['name'], epoch=R.iso(s['epoch']), mean_motion_rev_day=round(s['n'], 8)) for s in segs],
         manoeuvre=dict(segment=segs[k0 - 1]['name'], window_utc=[R.iso(segs[k0 - 1]['epoch']), R.iso(segs[k0 - 1]['epoch'] + timedelta(hours=SEGMENT_H))],
+                       time_utc_estimate=R.iso(t_man), orbits_apart_km=round(gap, 2),
                        mean_motion_before=round(segs[k0 - 2]['n'], 6), mean_motion_after=round(segs[k0]['n'], 6)) if k0 else None,
         fit=dict(epoch=R.iso(epoch), line1=l1, line2=l2, bstar=float(x[6]), mean_motion_rev_day=float(x[0] * 1440 / (2 * np.pi)),
                  mean_altitude_km=round(float(a_km - R.A_E), 1), **stats),
@@ -242,9 +280,12 @@ def main():
             description=(f"Predicted return of the {a.name} spacecraft from the China Space Station to the Dongfeng landing site on the pass of "
                          f"{d} {p['closest_utc'][11:16]} UTC, {abs(p['cross_track_km']):.0f} km from the site."),
             tle=dict(name=f'CSS forecast ({a.name} docked)', line1=l1, line2=l2,
-                     source=(f"One SGP4 set fitted to the {len(used)} CelesTrak supplemental GP segments of the CSS (NORAD 48274, from the CMSA ephemeris) after the "
-                             f"reboost of {segs[k0 - 1]['epoch'].strftime('%d %b %Y')}: {stats['span_utc'][0][:16]} to {stats['span_utc'][1][:16]} UTC, "
-                             f"fit RMS {stats['rms_rtn_km'][1]:.1f} km along track; propagated {((tc - epoch).total_seconds() / 86400):.1f} days with its fitted B*.")),
+                     source=(f"One SGP4 set fitted to the {len(used)} CelesTrak supplemental GP segments of the CSS (NORAD 48274, from the CMSA ephemeris, fetched "
+                             f"{datetime.strptime(fetched_date(src), '%Y-%m-%d').strftime('%d %b %Y')})"
+                             + (f" after the reboost of {t_man.strftime('%d %b %Y')}" if t_man else '') +
+                             f": {stats['span_utc'][0][:16]} to {stats['span_utc'][1][:16]} UTC, "
+                             f"fit RMS {stats['rms_rtn_km'][1]:.1f} km along track; propagated {((tc - epoch).total_seconds() / 86400):.1f} days with its fitted B*."),
+                     elements_fetched=fetched_date(src), manoeuvre_utc=R.iso(t_man) if t_man else None),
             target=dict(landing_lat=site[0], landing_lon=site[1], landing_alt_km=h_site, landing_name=rep['landing_name'],
                         landing_estimate_utc=p['landing_estimate_utc'],
                         sources=['Landing point of Shenzhou-20 (41 39 13 N 100 45 13 E), taken as the aim point of the Dongfeng landing site.',

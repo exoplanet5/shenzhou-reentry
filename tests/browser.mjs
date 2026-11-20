@@ -39,34 +39,42 @@ try{
   await call('Runtime.enable');await call('Page.enable');await call('Network.enable');
   await call('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
 
+  // the expected forecast values come from the model output, so a refreshed forecast needs no edit here
+  const readJSON=async(p)=>JSON.parse(await fs.readFile(new URL(`../${p}`,import.meta.url),'utf8'));
+  const FORECAST=(await readJSON('docs/data/profiles.json')).profiles[0].default_mission;
+  const sol=await readJSON(`out/${FORECAST}_solution.json`),FM=(await readJSON(`docs/data/${FORECAST}.json`)).meta,pass=sol.inputs.pass;
+  const hms=(ms)=>new Date(ms).toISOString().slice(11,19),IGN=Date.parse(sol.parameters.t_ign_utc),LAND=Date.parse(sol.diag.landing_utc);
+  const SHIFT=Date.parse(`${FM.date}T${FM.t0_default}Z`)-Date.parse(`${FM.date}T${FM.t0_presets[0].time}Z`),has=(v)=>`t.includes(${JSON.stringify(v)})`;
   await navigate();
-  check('opens on the Shenzhou-23 forecast',await evaluate('__globe.profile==="shenzhou" && __globe.mission==="sz23-1129" && document.getElementById("launchsel").options.length===2'));
+  check('opens on the Shenzhou-23 forecast',await evaluate(`__globe.profile==="shenzhou" && __globe.mission===${JSON.stringify(FORECAST)} && document.getElementById("launchsel").options.length===2`));
   check('playback runs from one orbit before the burn to touchdown',await evaluate('__globe.metStart===-5700 && +document.getElementById("met").min===-5700 && __globe.metEnd>2800 && __globe.metEnd<3000'));
-  check('title bar: vehicle, date and forecast touchdown',(await text('bar')).includes('Shenzhou-23')&&/forecast touchdown 21:12 UTC/.test(await text('subt')));
+  check('title bar: vehicle, date and forecast touchdown',(await text('bar')).includes('Shenzhou-23')&&(await text('subt')).includes(`forecast touchdown ${hms(LAND+30e3).slice(0,5)} UTC`));
   check('reentry headings and badge',await evaluate('["h-config","h-t0","h-timeline","h-tle"].map((k)=>document.getElementById(k).textContent).join("|")==="Return configuration|Deorbit burn · UTC|Return timeline|Element sets"')&&/forecast/i.test(await text('model-badge')));
   check('no launch wording is left on the page',await evaluate('!(/NOTAM|Stage falls|jelly|Sunlit plume|Launch time|hazard|S4|insertion/i.test(document.body.innerText))'));
   check('plasma trail layer under its own checkbox',await evaluate('__globe.groups.jellyGroup.children.length===3 && document.getElementById("o-jelly").parentElement.innerText.trim()==="Plasma trail"'));
   check('landing star and legend',await evaluate('__globe.landing.visible!==undefined && document.getElementById("legend").innerText.includes("Landing site") && document.getElementById("legend").innerText.includes("Plasma trail")'));
   check('two solid solar contours in the house colours',await evaluate('__globe.groups.termGroup.children.every((x)=>!x.material.dashed) && __globe.groups.termGroup.children[0].material.color.getHexString()==="ffd54f" && __globe.groups.termGroup.children[1].material.color.getHexString()==="4fc3f7"'));
   check('credit line',await evaluate('document.getElementById("credit").textContent==="Illustration: Mickey · base map NASA Blue Marble"'));
-  check('forecast summary: ignition, pass, touchdown and timing',await evaluate('(()=>{const t=document.getElementById("summary").innerText;return !document.getElementById("summary").hidden && /20:24:04Z \\(solved\\)/.test(t) && /ground track 2\\.4 km south of the site/.test(t) && /21:12:13Z/.test(t) && /±\\d+ s for ±30 % drag/.test(t);})()'));
-  check('timeline from orbital-module separation to touchdown',await evaluate('(()=>{const rows=[...document.querySelectorAll("#events tbody tr")].map((r)=>r.innerText);return rows.length===15 && /T[−-]00:01:45/.test(rows[0]) && /Touchdown/.test(rows.at(-1)) && /21:12:13/.test(rows.at(-1));})()'));
+  check('forecast summary: ignition, pass, touchdown and timing',await evaluate(`(()=>{const t=document.getElementById("summary").innerText;return !document.getElementById("summary").hidden && ${has(hms(IGN)+'Z (solved)')} && ${has(`ground track ${Math.abs(pass.cross_track_km).toFixed(1)} km ${pass.cross_track_km>0?'south':'north'} of the site`)} && ${has(hms(LAND)+'Z')} && /±\\d+ s for ±30 % drag/.test(t);})()`));
+  check('timeline from orbital-module separation to touchdown',await evaluate(`(()=>{const rows=[...document.querySelectorAll("#events tbody tr")].map((r)=>r.innerText);return rows.length===15 && /T[−-]00:01:45/.test(rows[0]) && /Touchdown/.test(rows.at(-1)) && rows.at(-1).includes(${JSON.stringify(hms(LAND))});})()`));
   check('status at peak heating: plasma, Mach and load, range to the site',await evaluate('(()=>{const t=document.getElementById("status").innerText;return /Plasma blackout/.test(t) && /Air speed\\s+\\d\\.\\d\\d km\\/s/.test(t) && /Mach \\d+ · \\d\\.\\d\\d g/.test(t) && /Plasma trail · Earth shadow/.test(t) && /To landing site\\s+\\d+ km/.test(t);})()'));
   check('the capsule is self-luminous in the plasma and dark on the night side otherwise',await evaluate('(()=>{const g=__globe,T0=Date.parse(g.meta.date+"T"+g.meta.t0_default+"Z"),a=g.styleAt(g.meta.plasma_intervals[0][0]+60,T0),b=g.styleAt(g.meta.plasma_intervals[0][1]+60,T0);return a.plasma && !a.lit && !b.plasma && !b.lit;})()'));
   await shot('forecast-default.png');
-  check('T0 presets are the forecast and its drag bounds',await evaluate('[...document.querySelectorAll("#t0presets [data-t0]")].map((b)=>b.textContent).join("|")==="−45 s|Model 20:24|+45 s"'));
+  check('T0 presets are the forecast and its drag bounds',FM.t0_presets.length===3&&FM.t0_presets[1].label===`Model ${hms(IGN).slice(0,5)}`&&SHIFT>0&&await evaluate(`[...document.querySelectorAll("#t0presets [data-t0]")].map((b)=>b.textContent).join("|")===${JSON.stringify(FM.t0_presets.map((b)=>b.label).join('|'))}`));
   await evaluate('document.querySelector("#t0presets [data-t0]").click()');await delay(400);
-  check('a T0 preset shifts every clock time by the same amount',await evaluate('/20:23:19Z \\(solved\\)/.test(document.getElementById("summary").innerText) && /21:11:28/.test([...document.querySelectorAll("#events tbody tr")].at(-1).innerText)'));
+  check('a T0 preset shifts every clock time by the same amount',await evaluate(`document.getElementById("summary").innerText.includes(${JSON.stringify(hms(IGN-SHIFT)+'Z (solved)')}) && [...document.querySelectorAll("#events tbody tr")].at(-1).innerText.includes(${JSON.stringify(hms(LAND-SHIFT))})`));
   await evaluate('document.querySelectorAll("#t0presets [data-t0]")[1].click()');
   // the cartoon: one texture per state, swapped as the sequence runs
-  const maps=[];for(const met of [-3000,60,1500,1760,2060,2118,2600]){await evaluate(`__globe.setMet(${met})`);await delay(350);maps.push(await evaluate('__globe.landing.parent.children.find((o)=>o.isSprite&&o.renderOrder===8).material.map.uuid'));}
+  // one sample inside each phase, from the mission's own events, so a refreshed forecast keeps the check meaningful
+  const ev=await evaluate('Object.fromEntries(__globe.events.map((e)=>[e.key,e.met]))'),mid=(a,b)=>(ev[a]+ev[b])/2;
+  const maps=[];for(const met of [-3000,60,mid('sm_separation','blackout_start'),mid('blackout_start','blackout_end'),mid('blackout_end','chute'),mid('chute','main'),mid('main','landing')]){await evaluate(`__globe.setMet(${met})`);await delay(350);maps.push(await evaluate('__globe.landing.parent.children.find((o)=>o.isSprite&&o.renderOrder===8).material.map.uuid'));}
   check('the capsule cartoon changes with each phase of the return',new Set(maps).size===7);
-  await evaluate('__globe.setMet(2600);__globe.setView({lon:100.75,lat:41.65,range:.03,heading:0,tilt:62})');await shot('main-parachute.png');
+  await evaluate(`__globe.setMet(${mid('main','landing')});__globe.setView({lon:100.75,lat:41.65,range:.03,heading:0,tilt:62})`);await shot('main-parachute.png');
   check('under the main parachute the capsule hangs upright',await evaluate('Math.abs(__globe.landing.parent.children.find((o)=>o.isSprite&&o.renderOrder===8).material.rotation)<.2'));
   await evaluate('__globe.setMet(__globe.metEnd)');await delay(400);
   check('at touchdown the range is zero',/To landing site\s+0\.0 km · landed/.test(await text('status')));
   // sky chart from a city under the plasma trail
-  await navigate('?met=1760&sky=Korla');await wait('__globe.sky.isOpen()');await delay(800);
+  await navigate(`?met=${Math.round(mid('blackout_start','blackout_end'))}&sky=Korla`);await wait('__globe.sky.isOpen()');await delay(800);
   check('sky chart over Korla: a dark-sky pass of the plasma trail',await evaluate('(()=>{const t=document.body.innerText;return /passes over Korla/.test(t) && /plasma trail, self-luminous/.test(t) && /lit \\/ dark-sky/.test(t);})()'));
   await shot('sky-korla.png');
   check('model write-up is served and linked',await evaluate('fetch("./model.html").then((r)=>r.ok&&r.text()).then((t)=>t.includes("Modeling a Shenzhou reentry"))')&&await evaluate('!!document.querySelector("#about a[href=\'./model.html\']")'));

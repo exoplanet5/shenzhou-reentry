@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NEW_PAGE = Path.home() / '.claude/skills/launch-page/scripts/new_page.py'
 PROFILE = ['--profile', 'shenzhou', '--profile-label', 'Shenzhou · return from the China Space Station', '--family', 'low-inclination']
 KEEP = ['model.html', 'img']                 # this project's own files in docs/
-DEFAULT = 'sz23-1129'                        # the pass the 13 November reboost phases over the site
+DEFAULT = 'sz23-1129'                        # the 29 November pass over the site (station orbit after the 23 November reboost)
 TITLE = 'Shenzhou reentry'
 DESCRIPTION = ('Shenzhou returns from the China Space Station in 3D: deorbit burn, capsule entry, plasma trail, parachutes and touchdown '
                'at Dongfeng, with sunlight and observer sky charts. Forecast for Shenzhou-23 and reconstruction of Shenzhou-20.')

@@ -24,7 +24,7 @@ from sgp4.api import Satrec, jday
 
 MET_MIN = -5700.0          # s before ignition: a little over one orbit of free flight
 OM_SEP_BEFORE_IGNITION = 105.0   # s, forecasts: the Shenzhou-20 interval from orbital-module separation to ignition
-FORECAST_MADE = '11 Nov 2026'
+FORECAST_MADE = '11 Nov 2026'   # fallback for a forecast mission file without tle.elements_fetched
 T0_HALF_RANGE = 3 * 3600      # the T0 slider reaches this far either side of the model ignition, within the UTC day
 README = 'https://github.com/exoplanet5/shenzhou-reentry#readme'
 
@@ -256,7 +256,10 @@ def build(mission_id):
             ['Landing point', f"{fmt_ll(*mission.site)} (aim point)"],
             ['Timing', timing]])
         badge, subtitle = 'Forecast · not official', f"{mission.cfg['target']['landing_name']} · forecast touchdown {hms(utc(d['landing_utc']) + timedelta(seconds=30))[:5]} UTC"
-        about = [f"Forecast of the {name} return, made {FORECAST_MADE}: the China Space Station orbit from CelesTrak supplemental elements (CMSA ephemeris) after the 13 November reboost, "
+        tle = cfg['tle']
+        made = utc(tle['elements_fetched'] + 'T00:00:00Z').strftime('%-d %b %Y') if tle.get('elements_fetched') else FORECAST_MADE
+        reboost = f" after the {utc(tle['manoeuvre_utc']).strftime('%-d %B')} reboost" if tle.get('manoeuvre_utc') else ''
+        about = [f"Forecast of the {name} return, made {made}: the China Space Station orbit from CelesTrak supplemental elements (CMSA ephemeris){reboost}, "
                  "and the deorbit burn and bank magnitude reconstructed for Shenzhou-20. Not an official schedule: the landing day, the pass and the burn are CMSA's to choose.",
                  f"WGS-84 geometry · JPL DE440s sunlight · {d['atmosphere'].split(',')[0]}."]
         notes = [

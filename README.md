@@ -4,9 +4,9 @@ Physical model of a Shenzhou return from the China Space Station — deorbit bur
 lifting capsule entry, plasma blackout, parachutes and touchdown at the Dongfeng landing site — with an interactive 3D
 page. Two uses so far:
 
-- **Forecast: Shenzhou-23, 29 November 2026 (UTC).** Made on 11 November from the station's published orbit after
-  the 13 November reboost. The pass of 29 November crosses the site at 2.4 km: touchdown 21:12 UTC (05:12 Beijing time
-  on 30 November), at night. See [the forecast](#shenzhou-23-forecast-29-november-2026).
+- **Forecast: Shenzhou-23, 29 November 2026 (UTC).** Updated on 20 November from the station's published orbit after
+  the 23 November reboost. The pass of 29 November crosses the site at 1.6 km: touchdown 21:20 UTC (05:20 Beijing time
+  on 30 November), at night, 7.5 minutes later than the first forecast of 11 November. See [the forecast](#shenzhou-23-forecast-29-november-2026).
 - **Reconstruction: the uncrewed return of Shenzhou-20 on 19 January 2026** (the spacecraft with the cracked window),
   landed 01:34 UTC at 41.654 N 100.754 E.
 
@@ -32,11 +32,12 @@ and not an official schedule**.
 | `model/atmo.py`, `model/us76.py` | atmosphere models (`us76.py` is the Starship IFT-14 module) |
 | `model/missions/sz20.json` | all inputs for Shenzhou-20: element set, reported times and site, published sequence heights, vehicle data, with sources |
 | `model/missions/sz23-1129.json` | the Shenzhou-23 forecast, written by `tools/css_orbit.py` |
-| `model/elements/css_supgp_2026-11-11.*` | CelesTrak supplemental elements of the station (NORAD 48274), as fetched on 11 Nov 2026 |
+| `model/elements/css_supgp_<date>.*` | CelesTrak supplemental elements of the station (NORAD 48274), as fetched on 11 and 20 Nov 2026; `css_orbit.py` uses the latest by default |
 | `model/atmo_msis_<id>.json` | cached NRLMSIS 2.1 columns (so reruns do not need pymsis) |
 | `sz20_gp_history.json` | Space-Track element sets of SZ-20 (NORAD 63632), 14–19 Jan 2026 |
 | `tools/css_orbit.py` | station orbit forecast from the supplemental elements, passes over the site, forecast mission files |
-| `out/sz23_orbit_forecast.json` | the fitted element set, fit residuals, drag sensitivity and every pass near the site |
+| `tools/refresh_forecast.py` | refresh of a forecast from new elements in one command: fetch, orbit, solve, page, figures, tests, previous-vs-new table |
+| `out/sz23_orbit_forecast.json` | the segments, the last manoeuvre and its estimated time, the fitted element set, fit residuals, drag sensitivity and every pass near the site |
 | `out/<id>_solution.json`, `out/<id>_trajectory.csv` | solved parameters, events, diagnostics; 1 s trajectory (UTC, lon/lat/WGS-84 height, speeds, Mach, load, heating, phase) |
 | `out/sz20_solution_0045.json`, `_0046`, `_us76` (+ CSVs) | Shenzhou-20 sensitivity runs: ignition 00:45:00 / 00:46:30, US76 atmosphere |
 | `out/<id>_visibility.png` (+ `.json`), `out/<id>_profile.png`, `out/sz20_map.png` | figures; the JSON holds the map's assumptions |
@@ -48,25 +49,51 @@ and not an official schedule**.
 
 ## Shenzhou-23 forecast, 29 November 2026
 
-Made on 11 November 2026. Shenzhou-24 is expected to launch around 25 November; Shenzhou-23, docked since 24 May,
-then returns with two of its crew and the visiting astronaut. The date is not announced. (The spacecraft that lands is
-Shenzhou-23, during the Shenzhou-24 handover.)
+Made on 11 November 2026 and updated on 20 November with the station's newer published orbit. Shenzhou-24 is
+expected to launch around 24–25 November; Shenzhou-23, docked since 24 May, then returns with two of its crew and the
+visiting astronaut. The date is not announced. (The spacecraft that lands is Shenzhou-23, during the Shenzhou-24
+handover.)
 
 **Orbit.** CelesTrak fits supplemental elements for the station to the ephemeris CMSA publishes, in 6-hour segments;
-that ephemeris includes planned manoeuvres. The set of 11 November has 28 segments to 18 November 00:00 UTC and shows
-the reboost in the segment of 13 November 06:00–12:00 UTC (mean motion 15.6173 → 15.6058 rev/day, about +1.9 km).
-Each segment is valid forward from its epoch. `tools/css_orbit.py` samples the 18 segments after the reboost and fits
-one SGP4 set (mean elements and B*) to them: 0.6 km RMS along track over 4.5 days, B* 2.0e-4. That set is propagated
-12 days.
+that ephemeris includes planned manoeuvres. Each segment is valid forward from its epoch. The set of 20 November has
+28 segments from 18 November 00:00 to 25 November 00:00 UTC and shows a reboost on 23 November at about 05:50 UTC,
+where the orbits before and after it meet (mean motion 15.6091 → 15.5978 rev/day, about +3.2 km). The burn falls on a
+segment boundary, so the segments still join to 1.1 km and only the step in mean motion shows it; `tools/css_orbit.py`
+now looks for both. It samples the 7 segments after the reboost and fits one SGP4 set (mean elements and B*) to them:
+0.45 km RMS along track over 1.75 days, B* 2.4e-4. That set is propagated 5.1 days.
 
 ```
-1 69180U 26113A   26321.75000000  .00000000  00000-0  19968-3 0  9999
-2 69180  41.4679 108.7708 0007680 292.3004 344.7832 15.60744506    08
+1 69180U 26113A   26328.75000000  .00000000  00000-0  23730-3 0  9998
+2 69180  41.4699  66.1891 0009240 275.9017 138.7775 15.59859665    03
 ```
+
+**Changes since 11 November.** The first forecast used the set of 11 November (28 segments to 18 November, the
+13 November reboost at about 09:40 UTC, +3.3 km), fitted on the 4.5 days after the reboost and propagated 12 days. Since
+then CMSA has updated the orbit after that reboost: on 18 November the new ephemeris has the station 121 km (16 s)
+behind the old one, and the old forecast set runs 16–23 s ahead of the new segments until 23 November. The 23 November
+reboost was not in the 11 November ephemeris. It keeps the days on which the track crosses the site and moves those
+passes later.
+
+| | 11 Nov forecast | 20 Nov forecast | change |
+|---|---|---|---|
+| pass over the site (UTC) | 20:56:46 | 21:04:19 | +7:33 |
+| track south of the site | 2.4 km | 1.6 km | |
+| deorbit ignition | 20:24:04 | 20:30:55 | +6:51 |
+| entry, 100 km | 20:50:40 | 20:58:05 | +7:25 |
+| touchdown | 21:12:13 | 21:19:44 | +7:31 |
+| entry angle at 100 km | −2.00° | −1.97° | +0.03° |
+| drag ±30 % | ∓45 s | ∓9 s | |
+
+The burn is at the same height (387 km), but on the raised orbit the coast from the burn to 100 km is 34 s longer, so
+the ignition moves 42 s less than the pass.
 
 **Passes.** The site lies at the top of the ground track, so the track crosses it heading east. The pass of
-29 November misses the Shenzhou-20 landing point by 2.4 km — the Shenzhou-20 pass itself missed by 2.3 km — so this
-is the pass the reboost phases for. The other passes of that day miss by 260 km or more.
+29 November misses the Shenzhou-20 landing point by 1.6 km (the Shenzhou-20 pass itself missed by 2.3 km). The other
+passes of that day miss by 277 km or more. The track repeats every 46 orbits (2 days 22.7 h), so 26 November 22:23:31
+(1.6 km) and 2 December 19:44:47 (2.6 km) cross the site as well, as they did before the 23 November reboost (22:19 and
+19:34). 26 November would be a day or two after Shenzhou-24's arrival; 29 November (30 November in Beijing) fits the
+handover of about five days in recent crew rotations, and 2 December is the next pass that lines up as closely (30 November
+20:05:32 misses by 27 km).
 
 **Descent.** The Shenzhou-20 reconstruction moved onto this pass: the same burn (138.8 m/s in 160 s) and bank
 magnitude (47°); the ignition time and the bank reversal are solved for the aim point; the landing time is an output.
@@ -74,19 +101,21 @@ The ignition is then put on a whole second, which moves the bank by up to 0.2°.
 
 | UTC date | pass over the site | track south of site | ignition | entry 100 km | plasma 80–40 km | touchdown | Beijing time | Sun at site |
 |---|---|---|---|---|---|---|---|---|
-| 29 Nov | 20:56:46 | 2.4 km | 20:24:04 | 20:50:40 | 20:51:56 – 20:56:46 | 21:12:13 | 30 Nov 05:12 | −38° |
+| 29 Nov | 21:04:19 | 1.6 km | 20:30:55 | 20:58:05 | 20:59:22 – 21:04:16 | 21:19:44 | 30 Nov 05:19 | −37° |
 
-A night landing. Entry angle −2.00° at 100 km, 3.3 g, peak heating 69 W/cm², blackout 4.8 min.
-The capsule is in the Earth's shadow throughout, so only the plasma trail's own light shows, from about 79.5° E over
+A night landing. Entry angle −1.97° at 100 km, 3.3 g, peak heating 68 W/cm², blackout 4.9 min.
+The capsule is in the Earth's shadow throughout, so only the plasma trail's own light shows, from about 79.3° E over
 the western Tarim basin to 99° E. The map's 10° zone (sea-level sites that have some point of the 80–40 km trail at
-10° or more, Sun below the horizon) covers 1.27 million km². There is no sunlight pickup to mark.
+10° or more, Sun below the horizon) covers 1.29 million km². There is no sunlight pickup to mark.
 
 **Uncertainty.**
 
-- The day and the pass are CMSA's choice; the orbit only says which pass lines up.
-- Drag: ±30 % over the propagation moves the pass by ±45 s. These are the page's T0 presets.
-- A further station manoeuvre before the return moves the pass by minutes. The published ephemeris ends on
-  18 November: fetch it again nearer the date and rerun (see Reproduce).
+- The day and the pass are CMSA's choice; the orbit only says which passes line up.
+- Drag: ±30 % over the 5 days of propagation moves the pass by ±9 s. These are the page's T0 presets. The drag fitted
+  to the 5 days before the reboost (B* 2.7e-4) moves it by 6 s.
+- A further station manoeuvre before the return moves the pass by minutes, as the 23 November reboost did (7.5 min).
+  The published ephemeris now ends on 25 November, around Shenzhou-24's arrival: fetch it again after the docking and
+  rerun (see Reproduce).
 - The burn and bank are Shenzhou-20's. A different entry angle changes the burn-to-landing time by tens of seconds.
 - After undocking the spacecraft leaves the station orbit by a few km; the forecast uses the station's.
 - The aim point is the Shenzhou-20 landing point. Winds are not modeled.
@@ -254,9 +283,11 @@ P=~/.venvs/astro313/bin/python
 # Shenzhou-20 reconstruction
 $P model/shenzhou_reentry.py --solve                          # nominal (about 3 min); --tign 00:46:30 --tag _0046 for variants
 $P model/shenzhou_reentry.py --solve --atmo us76 --tag _us76
-# Shenzhou-23 forecast: fetch the current elements, forecast the orbit, solve
+# Shenzhou-23 forecast refresh: fetch, orbit, solve, page, its figures and the tests in one command (about 2 min)
+$P tools/refresh_forecast.py
+# Shenzhou-23 forecast by hand: fetch the current elements, forecast the orbit, solve
 curl -o model/elements/css_supgp_$(date -u +%F).tle 'https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?CATNR=48274&FORMAT=tle'
-$P tools/css_orbit.py --supgp model/elements/css_supgp_2026-11-11.tle --dates 2026-11-29
+$P tools/css_orbit.py --dates 2026-11-29                     # latest file in model/elements; --supgp for another
 $P model/shenzhou_reentry.py --mission model/missions/sz23-1129.json --solve     # about 2 min
 # page and figures
 $P tools/build_page.py                                        # export every solved mission, register it in docs/ (--upgrade: new template)

@@ -3,42 +3,44 @@
   "name": "Shenzhou-23",
   "date": "2026-11-29",
   "kind": "prediction",
-  "description": "Predicted return of the Shenzhou-23 spacecraft from the China Space Station to the Dongfeng landing site on the pass of 2026-11-29 20:56 UTC, 2 km from the site.",
+  "description": "Predicted return of the Shenzhou-23 spacecraft from the China Space Station to the Dongfeng landing site on the pass of 2026-11-29 21:04 UTC, 2 km from the site.",
   "tle": {
     "name": "CSS forecast (Shenzhou-23 docked)",
-    "line1": "1 69180U 26113A   26321.75000000  .00000000  00000-0  19968-3 0  9999",
-    "line2": "2 69180  41.4679 108.7708 0007680 292.3004 344.7832 15.60744506    08",
-    "source": "One SGP4 set fitted to the 18 CelesTrak supplemental GP segments of the CSS (NORAD 48274, from the CMSA ephemeris) after the reboost of 13 Nov 2026: 2026-11-13T12:00 to 2026-11-18T00:00 UTC, fit RMS 0.6 km along track; propagated 12.1 days with its fitted B*."
+    "line1": "1 69180U 26113A   26328.75000000  .00000000  00000-0  23730-3 0  9998",
+    "line2": "2 69180  41.4699  66.1891 0009240 275.9017 138.7775 15.59859665    03",
+    "source": "One SGP4 set fitted to the 7 CelesTrak supplemental GP segments of the CSS (NORAD 48274, from the CMSA ephemeris, fetched 20 Nov 2026) after the reboost of 23 Nov 2026: 2026-11-23T06:00 to 2026-11-25T00:00 UTC, fit RMS 0.4 km along track; propagated 5.1 days with its fitted B*.",
+    "elements_fetched": "2026-11-20",
+    "manoeuvre_utc": "2026-11-23T05:52:00Z"
   },
   "target": {
     "landing_lat": 41.65361,
     "landing_lon": 100.75361,
     "landing_alt_km": 1.0,
     "landing_name": "Dongfeng landing site",
-    "landing_estimate_utc": "2026-11-29T21:12:13Z",
+    "landing_estimate_utc": "2026-11-29T21:19:46Z",
     "sources": [
       "Landing point of Shenzhou-20 (41 39 13 N 100 45 13 E), taken as the aim point of the Dongfeng landing site.",
       "Terrain height about 1.0 km; assumption."
     ]
   },
   "pass": {
-    "closest_utc": "2026-11-29T20:56:46Z",
-    "cross_track_km": 2.4,
+    "closest_utc": "2026-11-29T21:04:19Z",
+    "cross_track_km": 1.6,
     "subpoint": [
-      41.621,
-      100.754
+      41.628,
+      100.753
     ],
-    "height_km": 385.0,
-    "heading_deg": 89.1,
-    "landing_estimate_utc": "2026-11-29T21:12:13Z",
+    "height_km": 394.6,
+    "heading_deg": 90.4,
+    "landing_estimate_utc": "2026-11-29T21:19:46Z",
     "drag_30pct": {
       "time_s": [
-        44.0,
-        -45.0
+        9.0,
+        -9.0
       ],
       "cross_track_km": [
-        2.2,
-        2.7
+        1.7,
+        1.6
       ]
     }
   },
@@ -81,7 +83,7 @@
   },
   "solver": {
     "mode": "prediction",
-    "t_ign_utc": "2026-11-29T20:23:28Z",
+    "t_ign_utc": "2026-11-29T20:31:01Z",
     "t_ign_note": "First guess: the Shenzhou-20 interval between ignition and the closest pass of the orbit to the site. The solver moves it.",
     "dv_ms": 138.8,
     "sigma_deg": 47.0,

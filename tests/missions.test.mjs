@@ -50,7 +50,7 @@ test('the Shenzhou-23 forecast lands at night, on the pass of the orbit forecast
     const pass=fc.passes.find((p)=>p.closest_utc===fc.chosen[m.date]);near((utc-Date.parse(pass.closest_utc))/1000,927,25,'touchdown after the pass, s');
     assert.match(m.model_badge,/Forecast/);assert.equal(m.t0_presets.length,3);
   }
-  assert.ok(Math.abs(fc.passes.find((p)=>p.closest_utc===fc.chosen['2026-11-29']).cross_track_km)<5);
+  assert.ok(Math.abs(fc.passes.find((p)=>p.closest_utc===fc.chosen[read('docs/'+entries[0].file).meta.date]).cross_track_km)<5);
 });
 test('Shenzhou-20 keeps its reconstruction: reported landing minute and point',()=>{
   const d=read('out/sz20_solution.json').diag;assert.equal(d.landing_utc,'2026-01-19T01:34:30Z');near(d.dv_ms,138.8,.1);near(Math.hypot(d.miss_north_km,d.miss_east_km),0,.01);
