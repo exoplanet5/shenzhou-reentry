@@ -31,6 +31,7 @@ export function validateManifest(index) {
     require(missions.has(p.default_mission), `Missing default mission for ${p.id}`);
   }
   require(ids.has(index.default_profile), 'Missing default profile');
+  if (index.roads !== undefined) require(typeof index.roads === 'boolean', 'Invalid manifest roads flag: true or false');
   return index;
 }
 export function selectProfile(index, query) {
@@ -117,6 +118,7 @@ export function validateMission(data) {
   if (m.layer_defaults !== undefined) require(!!m.layer_defaults && typeof m.layer_defaults === 'object' && Object.entries(m.layer_defaults).every(([k, v]) => LAYERS.includes(k) && typeof v === 'boolean'), 'Invalid meta.layer_defaults: layer names with true or false');
   if (m.layer_order !== undefined) require(Array.isArray(m.layer_order) && m.layer_order.every((k) => LAYERS.includes(k)), 'Invalid meta.layer_order: a list of layer names');
   if (m.extra_cities) require(Array.isArray(m.extra_cities) && m.extra_cities.every((c) => c.length === 4 && typeof c[0] === 'string' && finite(c[1]) && finite(c[2]) && finite(c[3])), 'Invalid meta.extra_cities');
+  if (m.plume_names !== undefined) require(Array.isArray(m.plume_names) && m.plume_names.length === 2 && m.plume_names.every((t) => typeof t === 'string' && t.length > 0 && t.length <= 16), 'Invalid meta.plume_names: two names of up to 16 characters');
   if (m.model_badge !== undefined) require(typeof m.model_badge === 'string' && m.model_badge.length <= 40, 'Invalid meta.model_badge');
   if (m.cutoff_label !== undefined) require(typeof m.cutoff_label === 'string' && m.cutoff_label.length <= 24, 'Invalid meta.cutoff_label');
   if (m.about !== undefined) require(Array.isArray(m.about) && m.about.every((t) => typeof t === 'string'), 'Invalid meta.about');
@@ -214,4 +216,6 @@ export function greatCircleKm(lon1, lat1, lon2, lat2) {
   return 2 * 6371 * Math.asin(Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2));
 }
 // The layer checkboxes, in the panel's order: the keys of meta.layer_defaults, meta.layer_order and the ?layer=0 URL state.
-export const LAYERS = ['term', 'zones', 'labels', 'gt', 'jelly', 'vis', 'falls', 'sky', 'grid', 'lights', 'cities', 'fp', 'borders'];
+export const LAYERS = ['term', 'zones', 'labels', 'gt', 'jelly', 'vis', 'falls', 'sky', 'grid', 'lights', 'cities', 'fp', 'borders', 'roads'];
+// Layers that start unchecked unless meta.layer_defaults or the URL turns them on.
+export const LAYER_DEFAULTS = {roads: false};

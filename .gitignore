@@ -6,3 +6,4 @@ node_modules/
 out/solve_*.log
 .shots/
 out/web/
+out/osm/

@@ -1,0 +1,9 @@
+Road and railway lines (roads-coarse.json, roads-medium.json, roads-fine.json)
+
+Data (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+Available under the Open Database License 1.0 (ODbL), https://opendatacommons.org/licenses/odbl/1-0/
+
+These files are a derived database: OpenStreetMap ways tagged highway=motorway, trunk, primary or secondary and
+railway=rail without a service tag, fetched through the Overpass API, clipped to the boxes in each file's source
+block, joined end to end per class and simplified. They are offered under the ODbL 1.0 like their source.
+Rebuild: launch-page-template/tools/export_roads.py (the extent and the OSM data date are in each file's source block).

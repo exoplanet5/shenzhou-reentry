@@ -308,6 +308,7 @@ def build(mission_id):
         visibility=dict(extent=[60, 112, 25, 55], grid_step_deg=0.25, time_step_s=2, levels=[10]),
         stack=stack(t_om, burn_end, t_sep, t_b0, t_b1, t_chute, t_main),
         sky_mark=dict(met=t_ei, label='Entry 100 km'), observer_home='Jiuquan', extra_cities=EXTRA_CITIES,
+        layer_defaults=dict(roads=True),   # OpenStreetMap roads (tools/export_roads.py); off by default in the template
         model_badge=badge, about=about, notes=notes, summary=summary, readme_url=README,
         links=[dict(label='Methodology and Shenzhou-20 results', href='./model.html')],
         headings=dict(config='Return configuration', t0='Deorbit burn · UTC', playback='Playback', timeline='Return timeline', tle='Element sets'),

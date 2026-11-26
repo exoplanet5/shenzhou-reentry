@@ -6,7 +6,8 @@
 
 The page code is the template's (~/launch/launch-page-template, created by the launch-page skill's new_page.py);
 nothing in docs/js or docs/index.html is edited here. What belongs to this project is the mission data
-(tools/export_mission.py), docs/model.html and docs/img/, which --upgrade carries over. Missions are every file in
+(tools/export_mission.py), docs/model.html, docs/img/ and the OpenStreetMap road files (tools/export_roads.py), which
+--upgrade carries over. Missions are every file in
 model/missions/ that has a solution in out/: forecasts first, by date, then reconstructions."""
 import argparse, json, shutil, subprocess, sys, tempfile
 from datetime import datetime, timedelta
@@ -15,7 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 NEW_PAGE = Path.home() / '.claude/skills/launch-page/scripts/new_page.py'
 PROFILE = ['--profile', 'shenzhou', '--profile-label', 'Shenzhou · return from the China Space Station', '--family', 'low-inclination']
-KEEP = ['model.html', 'img']                 # this project's own files in docs/
+KEEP = ['model.html', 'img', 'data/roads-coarse.json', 'data/roads-medium.json', 'data/roads-fine.json',
+        'data/ROADS-LICENSE.txt']             # this project's own files in docs/
 DEFAULT = 'sz23-1129'                        # the 29 November pass over the site (station orbit after the 23 November reboost)
 TITLE = 'Shenzhou reentry'
 DESCRIPTION = ('Shenzhou returns from the China Space Station in 3D: deorbit burn, capsule entry, plasma trail, parachutes and touchdown '
@@ -60,6 +62,7 @@ def main():
         if a.upgrade and docs.exists():
             for name in KEEP:
                 if (docs / name).exists():
+                    (Path(tmp) / name).parent.mkdir(parents=True, exist_ok=True)
                     shutil.move(str(docs / name), str(Path(tmp) / name))
             shutil.rmtree(docs)
         fresh = not docs.exists()
@@ -68,6 +71,7 @@ def main():
             run(NEW_PAGE, ROOT, '--mission', ROOT / 'out' / 'web' / f'{mid}.json', '--id', mid, '--label', labels[mid], *PROFILE, *extra)
         for name in KEEP:
             if (Path(tmp) / name).exists():
+                (docs / name).parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(Path(tmp) / name), str(docs / name))
     # menu order and default: new_page.py appends and takes the first mission as the default
     path = docs / 'data' / 'profiles.json'
@@ -76,6 +80,7 @@ def main():
     profile['missions'] = [dict(id=i, label=label, file=f'data/{i}.json') for i, label in todo]
     profile['default_mission'] = order[0]
     manifest['default_profile'] = 'shenzhou'
+    manifest['roads'] = all((docs / 'data' / f'roads-{level}.json').exists() for level in ('coarse', 'medium', 'fine'))
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
     for stale in (docs / 'data').glob('sz*.json'):
         if stale.stem not in labels:

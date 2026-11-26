@@ -81,6 +81,7 @@ table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:ta
 <label class="chk"><input id="o-grid" type="checkbox">Graticule</label><label class="chk"><input id="o-cities" type="checkbox">Cities</label>
 <label class="chk"><input id="o-lights" type="checkbox">City lights</label>
 <label class="chk" title="Country borders worldwide; province and region boundaries only in China · China-claims map view"><input id="o-borders" type="checkbox" checked>Borders & regions</label>
+<label class="chk" title="OpenStreetMap roads and railways: motorways (pink), trunk roads (light pink), primary roads (sand), secondary roads (grey) and railways (cased line) · © OpenStreetMap contributors"><input id="o-roads" type="checkbox">Roads & rail</label>
 </div><p class="note">Drag to turn the globe · right-drag or two fingers to tilt and rotate · scroll or pinch to zoom. Click anywhere on the globe for its sky chart; click the trajectory to seek. Presets reset the view.</p>
 </aside>
 <div id="legend" aria-label="Trajectory and solar-line legend"></div>
@@ -101,7 +102,7 @@ table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:ta
 </aside>
 <div id="sun-mark" class="sky-mark sun" hidden><i></i><span>Sun</span></div><div id="moon-mark" class="sky-mark moon" hidden><i></i><span>Moon</span></div>
 <div id="inspect" hidden></div><div id="notice" role="status" aria-live="polite"></div>
-<footer id="credit">Illustration: Mickey · base map NASA Blue Marble</footer>
+<footer id="credit">Illustration: Mickey · base map NASA Blue Marble<span id="credit-roads" hidden> · roads © OpenStreetMap contributors</span></footer>
 <div id="loading"><div>Loading <b>Shenzhou</b> trajectory model…</div><div id="loadmsg"></div></div>
 <script type="module">
 import('./js/app.js').catch((error)=>{

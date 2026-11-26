@@ -6,11 +6,12 @@ import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
 import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
 import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import * as A from './astro.js';
-import {fetchJSON, validateManifest, validateMission, selectProfile, createFlight, solarEphemeris, sunlightClearance, computeJelly, greatCircleKm, clockSeconds, clamp, escapeHTML as esc, LAYERS} from './profile.js';
+import {fetchJSON, validateManifest, validateMission, selectProfile, createFlight, solarEphemeris, sunlightClearance, computeJelly, greatCircleKm, clockSeconds, clamp, escapeHTML as esc, LAYERS, LAYER_DEFAULTS} from './profile.js';
 import {createSkyChart} from './skychart.js';
 import {validateBoundaries,boundarySegments} from './boundaries.js';
 import {createMapTiles} from './map-tiles.js';
 import {createBoundaryLayer} from './boundary-layer.js';
+import {createRoadLayer} from './road-layer.js';
 import {CITIES,cityInRange} from './cities.js';
 import {GlobeCamera} from './globe-camera.js';
 import {createZoneLayer} from './jelly-zone.js';
@@ -43,7 +44,7 @@ async function start() {
   const state = {date:M.date,t0:Number.isFinite(requestedT0)?clamp(requestedT0,t0Min,t0Max):clockSeconds(M.t0_default),
     met:num('met',M.met_default??300,metMin,MET_END),follow:qs.get('follow')==='1',playing:false,live:false,speed:num('speed',10,1,300),
     frame:qs.get('frame')==='gcrs'?'gcrs':'ecef',
-    show:Object.fromEntries(LAYERS.map((k)=>[k,qs.has(k)?qs.get(k)!=='0':(M.layer_defaults?.[k]??true)]))};   // URL state, else the mission's layer_defaults, else on
+    show:Object.fromEntries(LAYERS.map((k)=>[k,qs.has(k)?qs.get(k)!=='0':(M.layer_defaults?.[k]??LAYER_DEFAULTS[k]??true)]))};   // URL state, else the mission's layer_defaults, else the page default (on, roads off)
   // Reference frame of the drawn paths. ECEF: the Earth-fixed scene as it is. GCRS: paths are rotated to the inertial frame (the ECEF frame at
   // liftoff turned by the sidereal rate), the path group turns back by -OMEGA*MET so the vehicle stays over its sub-point, and the camera's
   // anchor longitude drifts westward at the sidereal rate, so the viewer is fixed in inertial space and the Earth turns under a fixed orbit.
@@ -55,8 +56,9 @@ async function start() {
     return {lit,powered,plasma,hud:plasma?`● plasma trail, self-luminous (${lit?'sunlit':'Earth shadow'})`:undefined,color:plasma?C.plasma:powered?(lit?C.sun:C.ascent):C.orbit};
   }
   // Optional mission fields. meta.jelly adds the jelly panel and 10° zones; meta.solid_end_met splits the sunlit arc into solid and upper-stage plumes.
-  const hasJelly=!!M.jelly,hasSolid=Number.isFinite(M.solid_end_met),solidEnd=hasSolid?M.solid_end_met:MET_END,seco=M.s4_cutoff_met??M.insertion_met,localZone=M.local_time??{label:'CST',offset_h:8},stack=M.stack??genericStack(M),ALL_CITIES=[...CITIES,...(M.extra_cities??[])];
+  const hasJelly=!!M.jelly,hasSolid=Number.isFinite(M.solid_end_met),solidEnd=hasSolid?M.solid_end_met:MET_END,seco=M.s4_cutoff_met??M.insertion_met,localZone=M.local_time??{label:'CST',offset_h:8},stack=M.stack??genericStack(M),ALL_CITIES=[...CITIES,...(M.extra_cities??[])],plumeNames=M.plume_names??['solid','S4'];
   if(!hasJelly)state.show.vis=false;
+  if(!index.roads)state.show.roads=false;   // road data exists only where tools/export_roads.py set the manifest's roads flag
   const NO_JELLY={lit:[],dep:[],h:[],pickup:null,transitions:[]};
   let J=ASC?computeJelly(ASC,sunAt,t0ms()):NO_JELLY, tablesDirty=true;
   const dirty=()=>{tablesDirty=true;};
@@ -69,6 +71,7 @@ async function start() {
   $('tle-note').textContent=M.tle_note??`Model TLE for the modeled ${Math.round((M.perigee_km+M.apogee_km)/2)} km orbit, not a catalog element set. A changed T0 shifts epoch and RAAN for the same Earth-fixed path; the viewer uses numerical track samples, not SGP4 propagation.`;
   document.body.classList.toggle('no-jelly',!hasJelly);document.body.classList.toggle('no-zones',!data.zones.length);
   for(const [k,text] of Object.entries(M.headings??{})){const el=$('h-'+k);if(el)el.textContent=text;}
+  if(M.plume_names)$('o-vis').parentElement.title=`Night-side ground that sees the sunlit powered vehicle at 10 degrees or more: white for the ${M.plume_names[0]} burn, green for the ${M.plume_names[1]}`;
   if(M.jelly?.pickup_note)$('jelly-note').textContent=M.jelly.pickup_note;
   if(M.jelly?.viewers_title)$('viewers-title').textContent=M.jelly.viewers_title;
   if(M.jelly?.viewers_note)$('viewers-note').textContent=M.jelly.viewers_note;
@@ -171,6 +174,7 @@ async function start() {
   }
   const skyBg=new StellarBackground(starCatalog),moon=createMoon(moonTex,earthMat.uniforms.sunDir);scene.add(moon);
   const boundaryLayer=createBoundaryLayer({scene,camera,initialData:boundaryData});
+  const roadLayer=createRoadLayer({scene,camera});   // OpenStreetMap roads and railways, loaded when first shown
   const termGroup=group();termGroup.add(line(circle(90),{color:C.sun,width:1.8}),line(circle(102),{color:C.accent,width:1.5}));
   // Screen-space graticule: 10° meridians and parallels stay one pixel wide at every zoom.
   const gridGroup=group(),gridLines=[];for(let lon=-180;lon<180;lon+=10)gridLines.push([[lon,-90],[lon,90]]);for(let lat=-80;lat<=80;lat+=10)gridLines.push([-180,-90,0,90,180].map((lon)=>[lon,lat]));
@@ -285,14 +289,14 @@ async function start() {
   for(const k of Object.keys(state.show)){$('o-'+k).checked=state.show[k];$('o-'+k).onchange=()=>{state.show[k]=$('o-'+k).checked;dirty();};}
   for(const [k,text] of Object.entries({...(M.plasma_intervals&&!ASC?{jelly:'Plasma trail'}:{}),...(M.layer_labels??{})})){const box=$('o-'+k);if(box)box.parentElement.lastChild.textContent=text;}
   // A layer with nothing to draw loses its checkbox: no hazard zones, or no tracks beside the flight itself.
-  for(const [k,empty] of [['zones',!data.zones.length],['falls',Object.keys(T).every((key)=>M.flight_segments.includes(key))]])if(empty)$('o-'+k).parentElement.hidden=true;
+  for(const [k,empty] of [['roads',!index.roads],['zones',!data.zones.length],['falls',Object.keys(T).every((key)=>M.flight_segments.includes(key))]])if(empty)$('o-'+k).parentElement.hidden=true;
   for(const k of M.layer_order??[]){const row=$('o-'+k)?.parentElement;if(row)row.parentElement.appendChild(row);}   // these checkboxes go to the end of the panel, in this order
   $('o-follow').checked=state.follow;$('o-follow').onchange=()=>setFollow($('o-follow').checked);
   async function copyText(text,button){const old=button.textContent;let copied=false;try{await navigator.clipboard.writeText(text);copied=true;}catch{const box=document.createElement('textarea');box.value=text;document.body.appendChild(box);box.select();copied=document.execCommand('copy');box.remove();}button.textContent=copied?'Copied':'Copy unavailable';if(!copied)message('Clipboard unavailable. Select the TLE text or copy the browser address.');setTimeout(()=>{button.textContent=old;},1600);}
   function shareURL(){const q=new URLSearchParams({profile:profile.id,mission:entry.id,t0:A.fmtHMS(t0ms()),met:state.met.toFixed(3),cam:camParam(),frame:state.frame,follow:state.follow?'1':'0',speed:state.speed});for(const [k,v]of Object.entries(state.show))q.set(k,v?'1':'0');if(sky.isOpen()&&skySite)q.set('sky',`${skySite.lat.toFixed(4)},${skySite.lon.toFixed(4)}`);return `${location.origin}${location.pathname}?${q}`;}
   $('link').onclick=()=>{const url=shareURL();history.replaceState(null,'',url);copyText(url,$('link'));};$('copytle').onclick=()=>copyText($('tle').textContent,$('copytle'));
   $('events').onclick=(e)=>{const row=e.target.closest('[data-met]');if(row){setPlaying(false);setMet(+row.dataset.met);}};
-  $('legend').innerHTML=`<div>${M.flight_segments.map((k)=>`<span><i style="border-color:${data.tracks[k].color}"></i>${esc(data.tracks[k].label)}</span>`).join('')}${hasSolid?`<span><i style="border-color:${C.sun};border-top-width:3px"></i>Lit solid</span><span><i style="border-color:${C.s4}"></i>Lit S4</span>`:ASC?`<span><i style="border-color:${C.sun};border-top-width:3px"></i>Lit plume</span>`:''}${M.plasma_intervals?`<span><i style="border-color:${C.plasma};border-top-width:4px"></i>Plasma trail</span>`:''}</div><div><span><i class="d" style="border-color:${C.footprint}"></i>${A.MIN_ELEVATION_DEG}° circle</span>${hasJelly?`<span><i style="border-color:#fff"></i>${A.MIN_ELEVATION_DEG}° zone</span>`:''}<span><i style="border-color:${C.sun}"></i>Sun 0°</span><span><i style="border-color:${C.accent}"></i>Sun −12°</span>${LAND?`<span><b style="color:${C.sun}">★</b> Landing site</span>`:''}</div>`;
+  $('legend').innerHTML=`<div>${M.flight_segments.map((k)=>`<span><i style="border-color:${data.tracks[k].color}"></i>${esc(data.tracks[k].label)}</span>`).join('')}${hasSolid?`<span><i style="border-color:${C.sun};border-top-width:3px"></i>Lit ${esc(plumeNames[0])}</span><span><i style="border-color:${C.s4}"></i>Lit ${esc(plumeNames[1])}</span>`:ASC?`<span><i style="border-color:${C.sun};border-top-width:3px"></i>Lit plume</span>`:''}${M.plasma_intervals?`<span><i style="border-color:${C.plasma};border-top-width:4px"></i>Plasma trail</span>`:''}</div><div><span><i class="d" style="border-color:${C.footprint}"></i>${A.MIN_ELEVATION_DEG}° circle</span>${hasJelly?`<span><i style="border-color:#fff"></i>${A.MIN_ELEVATION_DEG}° zone</span>`:''}<span><i style="border-color:${C.sun}"></i>Sun 0°</span><span><i style="border-color:${C.accent}"></i>Sun −12°</span>${LAND?`<span><b style="color:${C.sun}">★</b> Landing site</span>`:''}</div>`;
   const about=M.about??['Pre-launch model fitted to the NOTAM zones and public vehicle figures; not telemetry.','WGS84 geometry · JPL DE440s sunlight.'];
   $('about').innerHTML=`${about.map((s)=>`<p>${esc(s)}</p>`).join('')}<details><summary>Model notes</summary>${M.notes.map((n)=>`<p>${esc(n)}</p>`).join('')}</details>${(M.links??[]).map((l)=>`<p><a href="${esc(l.href)}"${l.href.startsWith('./')?'':' target="_blank" rel="noopener noreferrer"'}>${esc(l.label)} ↗</a></p>`).join('')}<p>Full assumptions: ${M.readme_url?`<a href="${esc(M.readme_url)}" target="_blank" rel="noopener noreferrer">README ↗</a>`:'README.md in this project'}.</p>`;
   const narrow=matchMedia('(max-width:860px)');let panels={ctl:!narrow.matches,info:!narrow.matches};
@@ -319,7 +323,7 @@ async function start() {
     const lit=(a,b)=>{let n=0;for(let i=0;i<ASC.n;i++){const t=ASC.metAt(i);if(t>=a&&t<b&&J.lit[i])n+=ASC.dt;}return n;};
     const fmtPt=(p)=>p?`${met(p.t??p.met)} · ${(p.alt).toFixed(0)} km`:'—',P=J.pickup,area=(x)=>`${(x/1e6).toFixed(2)} M km²`;
     const rows=[['Sun at pad',`${A.lookAngles(fr,sunAt(T0)).el.toFixed(2)}° at T0`],['Sunlight pickup',P?fmtPt(P):'None'],["With 34′ refraction",fmtPt(refr)],['Clear sunlight',fmtPt(clear)],
-      [`Solid plume ≥${cfg.high_km} km`,high.length?`${met(high[0])} – ${met(high.at(-1))}`:'—'],...cfg.stages.map((q)=>[`${q.label} lit`,`${lit(q.a,q.b).toFixed(0)} of ${(q.b-q.a).toFixed(0)} s`])];
+      [`${plumeNames[0][0].toUpperCase()+plumeNames[0].slice(1)} plume ≥${cfg.high_km} km`,high.length?`${met(high[0])} – ${met(high.at(-1))}`:'—'],...cfg.stages.map((q)=>[`${q.label} lit`,`${lit(q.a,q.b).toFixed(0)} of ${(q.b-q.a).toFixed(0)} s`])];
     if(zones)rows.push([`10° zone, ${cfg.solid_label??'solid burns'}`,area(zones.areaSolid)],['…with Sun ≤'+cfg.prime_sun_deg+'°',area(zones.areaPrime)]);
     $('jelly').querySelector('tbody').innerHTML=rows.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
     $('viewers').querySelector('tbody').innerHTML=viewers.filter((v)=>v.el>=5).slice(0,14).map((v)=>`<tr class="${v.sun<=cfg.prime_sun_deg?'dark':v.sun>0?'day':''}"><td><button class="time-jump" data-site="${esc(v.name)}" data-lon="${v.lon}" data-lat="${v.lat}">${esc(v.name)}</button></td><td>${v.el.toFixed(0)}°</td><td>${met(v.met)}</td><td>${v.sun.toFixed(1)}°</td></tr>`).join('');
@@ -376,7 +380,7 @@ async function start() {
   function sceneChanged(now,tilesShown){
     const p=camera.position,q=camera.quaternion,u=earthMat.uniforms;
     let shown=0,bit=0;for(const on of Object.values(state.show))shown|=(on?1:0)<<bit++;
-    const next=[p.x,p.y,p.z,q.x,q.y,q.z,q.w,view.clientWidth,view.clientHeight,renderer.getPixelRatio(),state.met,state.t0,tilesShown,u.dayTex.value.id,u.nightTex.value.id,boundaryLayer.stats().segments,shown,zoneShown,state.frame==='gcrs'?1:0];
+    const next=[p.x,p.y,p.z,q.x,q.y,q.z,q.w,view.clientWidth,view.clientHeight,renderer.getPixelRatio(),state.met,state.t0,tilesShown,u.dayTex.value.id,u.nightTex.value.id,boundaryLayer.stats().segments,roadLayer.stats().segments,shown,zoneShown,state.frame==='gcrs'?1:0];
     if(gpuJudged&&now-lastDraw<1000&&now-lastInput>=1000&&next.every((v,k)=>Math.abs(v-drawnState[k])<=1e-7))return false;
     drawnState=next;lastDraw=now;draws++;return true;
   }
@@ -403,6 +407,8 @@ async function start() {
     cam.update(now,dt);
     const tilesShown=mapTiles.update(now,view.clientWidth,view.clientHeight);sharpenBase();
     boundaryLayer.update(now,view.clientWidth,view.clientHeight,renderer.getPixelRatio(),state.show.borders);
+    roadLayer.update(now,view.clientWidth,view.clientHeight,renderer.getPixelRatio(),state.show.roads);
+    $('credit-roads').hidden=!(state.show.roads&&roadLayer.stats().level);   // the ODbL attribution, while roads are drawn
     if(!sceneChanged(now,tilesShown)){requestAnimationFrame(frame);return;}
     const sty=styleAt(state.met,t0ms());earthMat.uniforms.lights.value=state.show.lights?1:0;termGroup.quaternion.setFromUnitVectors(Y,new THREE.Vector3(...sv));termGroup.visible=state.show.term;
     ship.position.set(...drawPoint(s));shipLabel.position.copy(ship.position);{const v=vehicleStateAt(state.met,stack,poweredAt),key=`${v.state}/${v.burning}`;if(key!==shipKey){shipKey=key;ship.material.map=vehicleTexture(v.state,v.burning);ship.material.needsUpdate=true;}}ship.material.color.setScalar(sty.lit||sty.plasma?1:.45);glow.position.copy(ship.position);glow.visible=state.show.jelly&&sty.lit&&sty.powered;if(plasmaGlow){plasmaGlow.position.copy(ship.position);plasmaGlow.visible=state.show.jelly&&sty.plasma;}if(glint){glint.position.copy(ship.position);glint.visible=sty.lit&&!glow.visible&&state.met>0;}if(glow.visible){const solid=state.met<=solidEnd,k=clamp((s.alt-20)/200,0,1);glow.scale.setScalar(solid?.045+.115*k:.035);}
@@ -429,5 +435,5 @@ async function start() {
   requestAnimationFrame((t)=>{frame(t);$('loading').remove();});
   const want=qs.get('sky'),city=CITIES.find((c)=>c[0].toLowerCase()===want?.toLowerCase()),ll=(want||'').split(',').map(Number);
   if(city)openSky({name:city[0],lon:city[1],lat:city[2]});else if(ll.length===2&&ll.every(Number.isFinite)&&Math.abs(ll[0])<=90&&Math.abs(ll[1])<=180)openSky({lat:ll[0],lon:ll[1],custom:true});
-  window.__globe={zones:()=>zones,viewers:()=>viewers,styleAt,events:data.events,metStart,metEnd:MET_END,landing:landMark,state,setMet,setT0,setPlaying,flyTo,camera,view:()=>cam.get(),setView:(view)=>cam.set(view),pick:(x,y)=>cam.groundAt(x,y),trackAt,observerMarker:siteMark,shareURL,sky,shipAt,jelly:()=>J,footprint:()=>fp,boundaryCoverage:boundaryData.coverage,earth:earthMat,mapLOD:mapTiles,boundaries:boundaryLayer,draws:()=>draws,meta:M,moon,skyBg,visLayer,renderer,groups:{trajGroup,gtGroup,jellyGroup,fallGroup,termGroup,cityGroup,gridGroup,zoneGroup,pathRoot},frame:()=>state.frame,setFrame,window:()=>WIN&&{key:WIN.key,i0:WIN.i0,span:WIN.span,n:WIN.tr.n},OMEGA,profile:profile.id,mission:entry.id};
+  window.__globe={zones:()=>zones,viewers:()=>viewers,styleAt,events:data.events,metStart,metEnd:MET_END,landing:landMark,state,setMet,setT0,setPlaying,flyTo,camera,view:()=>cam.get(),setView:(view)=>cam.set(view),pick:(x,y)=>cam.groundAt(x,y),trackAt,observerMarker:siteMark,shareURL,sky,shipAt,jelly:()=>J,footprint:()=>fp,boundaryCoverage:boundaryData.coverage,earth:earthMat,mapLOD:mapTiles,boundaries:boundaryLayer,roads:roadLayer,draws:()=>draws,meta:M,moon,skyBg,visLayer,renderer,groups:{trajGroup,gtGroup,jellyGroup,fallGroup,termGroup,cityGroup,gridGroup,zoneGroup,pathRoot},frame:()=>state.frame,setFrame,window:()=>WIN&&{key:WIN.key,i0:WIN.i0,span:WIN.span,n:WIN.tr.n},OMEGA,profile:profile.id,mission:entry.id};
 }

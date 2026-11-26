@@ -43,6 +43,7 @@ and not an official schedule**.
 | `out/<id>_visibility.png` (+ `.json`), `out/<id>_profile.png`, `out/sz20_map.png` | figures; the JSON holds the map's assumptions |
 | `tools/export_mission.py` | mission JSON for the page in the template's format (`out/web/<id>.json`, not kept in git: tracks, events, capsule cartoon, DE440s Sun and Moon tables, element sets) |
 | `tools/build_page.py` | builds `docs/` from the launch-page template and registers every solved mission |
+| `tools/export_roads.py` | the page's OpenStreetMap roads and railways, 75–102° E, 36.3–46° N, through the template's exporter (Overpass cache `out/osm/`, not kept in git) |
 | `tools/plot_visibility.py`, `tools/plot_map.py`, `tools/plot_profile.py` | figures |
 | `docs/` | the 3D page: template code, mission data in `docs/data/`, and this project's `docs/model.html` and `docs/img/` |
 | `tests/` | mission tests (`node --test`), headless-Chrome test, screenshot helper |
@@ -258,15 +259,20 @@ python3 tools/serve.py             # http://127.0.0.1:8770/
 - The status panel shows phase, altitude, inertial and air speed, Mach and load, illumination, ground lighting and
   the range and time to the landing site; "Forecast summary" or "Reconstruction vs reported" gives the solution.
 - ECEF / GCRS in the title bar switches between ground tracks over the turning Earth and a fixed orbit with the Earth
-  turning under it. Layers: terminators, labels, ground track, graticule, cities, city lights, borders, stars with Sun
-  and Moon.
+  turning under it. Layers: terminators, labels, ground track, graticule, cities, city lights, borders, roads & rail,
+  stars with Sun and Moon.
+- Roads & rail (on here; the template's default is off): OpenStreetMap motorways and trunk roads (pink), primary roads
+  (sand) and main-line railways (cased line) from the Pamirs to Dongfeng, 75–102° E, 36.3–46° N, plus secondary roads
+  (grey) around the landing site. They load in three levels of detail as you zoom (0.05, 0.32 and 0.75 MB), stay
+  visible on the night side and fade out at the edge of the area. `tools/export_roads.py` refreshes them.
 - **Drag** turns the globe; **right-drag**, Ctrl/Shift-drag or **two fingers** tilt and rotate about the view point;
   scroll or pinch zooms. The camera presets reset to a north-up vertical view.
 - URL parameters restore a view, e.g. `?mission=sz20&met=1850&cam=92,40.5,1.5&sky=Jiuquan`; `cam` is
   `lon,lat,dist,heading,tilt` (the last two optional), `frame=gcrs` the inertial view.
 
 The page code is the template's and is not edited here: `tools/build_page.py --upgrade` rebuilds `docs/` from the
-current template and carries over `docs/model.html` and `docs/img/`. The reentry features are optional mission
+current template and carries over `docs/model.html`, `docs/img/` and the road files (`docs/data/roads-*.json`,
+`ROADS-LICENSE.txt`). The reentry features are optional mission
 fields of the template (`meta.met_min`, `meta.landing`, `meta.plasma_intervals`, the `service` / `capsule` /
 `orbital` stack kinds, `meta.summary`, track arrays `vrel`, `vin`, `mach`, `g`), described under "Reentry missions"
 in the template's `PROFILE_FORMAT.md`. `tools/export_mission.py --id <id> --check` verifies that a published mission
@@ -316,7 +322,8 @@ grown from the CZ-6A viewer) the 3D page.
 
 ## Credits
 
-Illustration: Mickey. Base map NASA Blue Marble Next Generation and Black Marble. Boundaries: Natural Earth. three.js
+Illustration: Mickey. Base map NASA Blue Marble Next Generation and Black Marble. Boundaries: Natural Earth. Roads
+and railways © OpenStreetMap contributors (ODbL 1.0, `docs/data/ROADS-LICENSE.txt`). three.js
 (MIT, `docs/vendor/three/LICENSE`); star catalog and Milky Way from d3-celestial (BSD-3). Viewer code adapted from
 [CZ-6A](https://github.com/exoplanet5/CZ-6A) and [Starship IFT-14](https://github.com/exoplanet5/Starship-IFT14).
 Code: MIT, see `LICENSE`.
