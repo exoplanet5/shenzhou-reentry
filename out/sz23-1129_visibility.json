@@ -1,20 +1,20 @@
 {
  "mission": "sz23-1129",
  "kind": "forecast",
- "reference_epoch_utc": "2026-11-29T21:01:49Z",
+ "reference_epoch_utc": "2026-11-29T21:03:01Z",
  "min_elevation_deg": 10.0,
  "plasma_utc": [
-  "2026-11-29T20:59:22Z",
-  "2026-11-29T21:04:16Z"
+  "2026-11-29T21:00:34Z",
+  "2026-11-29T21:05:28Z"
  ],
- "zone_area_km2": 1288166,
+ "zone_area_km2": 1286223,
  "extent": [
   66.0,
   112.0,
   30.0,
   51.0
  ],
- "sun_at_site_deg": -37.0,
+ "sun_at_site_deg": -36.7,
  "sunlight_pickup": null,
  "notes": [
   "Zone: sea-level sites with some point of the 80-40 km plasma trail at 10 degrees elevation or more and the Sun below the horizon at the reference epoch.",

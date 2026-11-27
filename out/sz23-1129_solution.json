@@ -2,156 +2,156 @@
  "mission": "sz23-1129",
  "x": [
   138.8,
-  -46.84620718089825,
-  1883.8518364729518
+  -47.099586670535984,
+  1883.7724339983426
  ],
  "t_ign_s_from_ref": -6.0,
  "parameters": {
-  "t_ign_utc": "2026-11-29T20:30:55Z",
+  "t_ign_utc": "2026-11-29T20:32:07Z",
   "dv_ms": 138.8,
-  "sigma_deg": -46.84620718089825,
-  "t_rev_met_s": 1883.8518364729518
+  "sigma_deg": -47.099586670535984,
+  "t_rev_met_s": 1883.7724339983426
  },
  "events": [
   {
    "key": "ignition",
    "met": 0.0,
-   "utc": "2026-11-29T20:30:55Z",
+   "utc": "2026-11-29T20:32:07Z",
    "label": "Deorbit burn ignition"
   },
   {
    "key": "burn_end",
    "met": 160.0,
-   "utc": "2026-11-29T20:33:35Z",
+   "utc": "2026-11-29T20:34:47Z",
    "label": "Deorbit burn cutoff"
   },
   {
    "key": "sm_separation",
-   "met": 1460.5,
-   "utc": "2026-11-29T20:55:16Z",
+   "met": 1459.9,
+   "utc": "2026-11-29T20:56:27Z",
    "label": "Service module separation, 145 km"
   },
   {
    "key": "trim",
-   "met": 1554.2,
-   "utc": "2026-11-29T20:56:49Z",
+   "met": 1553.7,
+   "utc": "2026-11-29T20:58:01Z",
    "label": "Trim attitude, heat shield forward, 120 km"
   },
   {
    "key": "entry_interface",
-   "met": 1629.9,
-   "utc": "2026-11-29T20:58:05Z",
+   "met": 1629.6,
+   "utc": "2026-11-29T20:59:17Z",
    "label": "Entry interface, 100 km"
   },
   {
    "key": "blackout_start",
-   "met": 1707.2,
-   "utc": "2026-11-29T20:59:22Z",
+   "met": 1707.1,
+   "utc": "2026-11-29T21:00:34Z",
    "label": "Plasma blackout begins, 80 km"
   },
   {
    "key": "peak_heating",
-   "met": 1817.5,
-   "utc": "2026-11-29T21:01:13Z",
+   "met": 1817.9,
+   "utc": "2026-11-29T21:02:25Z",
    "label": "Peak heating"
   },
   {
    "key": "max_g",
-   "met": 2016.5,
-   "utc": "2026-11-29T21:04:32Z",
+   "met": 2015.9,
+   "utc": "2026-11-29T21:05:43Z",
    "label": "Maximum deceleration, 3.3 g"
   },
   {
    "key": "blackout_end",
-   "met": 2001.4,
-   "utc": "2026-11-29T21:04:16Z",
+   "met": 2000.8,
+   "utc": "2026-11-29T21:05:28Z",
    "label": "Blackout ends, 40 km"
   },
   {
    "key": "mach1",
-   "met": 2120.5,
-   "utc": "2026-11-29T21:06:16Z",
+   "met": 2119.9,
+   "utc": "2026-11-29T21:07:27Z",
    "label": "Subsonic, Mach 1"
   },
   {
    "key": "chute",
-   "met": 2151.9,
-   "utc": "2026-11-29T21:06:47Z",
+   "met": 2151.1,
+   "utc": "2026-11-29T21:07:58Z",
    "label": "Parachute cover off, pilot and drogue chutes, 10 km"
   },
   {
    "key": "main",
-   "met": 2172.9,
-   "utc": "2026-11-29T21:07:08Z",
+   "met": 2172.1,
+   "utc": "2026-11-29T21:08:19Z",
    "label": "Main parachute, 8 km"
   },
   {
    "key": "shield",
-   "met": 2342.9,
-   "utc": "2026-11-29T21:09:58Z",
+   "met": 2342.1,
+   "utc": "2026-11-29T21:11:09Z",
    "label": "Heat shield jettison, 6 km"
   },
   {
    "key": "landing",
-   "met": 2928.6,
-   "utc": "2026-11-29T21:19:44Z",
+   "met": 2927.8,
+   "utc": "2026-11-29T21:20:55Z",
    "label": "Touchdown"
   }
  ],
  "diag": {
-  "atmosphere": "NRLMSIS 2.1 column at 41.654 N 100.754 E, 2026-11-29T21:19:46Z, F10.7 150 sfu, Ap 10 (fixed)",
-  "t_ign_utc": "2026-11-29T20:30:55Z",
+  "atmosphere": "NRLMSIS 2.1 column at 41.654 N 100.754 E, 2026-11-29T21:20:58Z, F10.7 150 sfu, Ap 10 (fixed)",
+  "t_ign_utc": "2026-11-29T20:32:07Z",
   "dv_ms": 138.8,
   "burn_s": 160.0,
   "thrust_implied_kN": 4.98,
   "mass_at_burn_kg": 5740.0,
   "burn_point": [
-   -25.398,
-   -13.607,
-   387.4
+   -25.271,
+   -13.681,
+   387.7
   ],
-  "deorbit_perigee_km": -68.5,
-  "deorbit_a_km": 6535.43,
-  "deorbit_e": 0.034546,
-  "v_after_burn_kms": 7.5457,
+  "deorbit_perigee_km": -67.5,
+  "deorbit_a_km": 6536.03,
+  "deorbit_e": 0.034488,
+  "v_after_burn_kms": 7.5459,
   "ei_point": [
-   37.906,
-   72.906
+   37.975,
+   72.881
   ],
-  "ei_v_inertial_kms": 7.8845,
-  "ei_v_relative_kms": 7.532,
-  "ei_fpa_inertial_deg": -1.965,
-  "ei_fpa_relative_deg": -2.057,
-  "ei_range_to_site_km": 2405.1,
+  "ei_v_inertial_kms": 7.8849,
+  "ei_v_relative_kms": 7.5324,
+  "ei_fpa_inertial_deg": -1.96,
+  "ei_fpa_relative_deg": -2.052,
+  "ei_range_to_site_km": 2404.7,
   "gamma_ref_km": 120.0,
-  "gamma_at_ref_deg": -2.006,
+  "gamma_at_ref_deg": -2.002,
   "gamma_target_deg": -1.6,
-  "bank_deg": -46.85,
-  "bank_reversal_met": 1883.9,
-  "max_g": 3.29,
+  "bank_deg": -47.1,
+  "bank_reversal_met": 1883.8,
+  "max_g": 3.3,
   "max_g_alt_km": 37.4,
   "max_g_mach": 7.6,
   "peak_heating_Wcm2": 68.3,
   "peak_heating_alt_km": 56.8,
   "peak_heating_mach": 21.7,
-  "blackout_s": 294.2,
+  "blackout_s": 293.7,
   "v_at_chute_ms": 189.0,
   "v_at_main_ms": 72.1,
   "v_touchdown_ms": 7.48,
   "chute_descent_s": 776.7,
-  "entry_to_chute_s": 521.9,
-  "burn_to_ei_s": 1629.9,
+  "entry_to_chute_s": 521.5,
+  "burn_to_ei_s": 1629.6,
   "landing": [
-   41.65366,
-   100.75365
+   41.65357,
+   100.75357
   ],
-  "landing_utc": "2026-11-29T21:19:44Z",
+  "landing_utc": "2026-11-29T21:20:55Z",
   "target": [
    41.65361,
    100.75361
   ],
-  "miss_north_km": 0.006,
-  "miss_east_km": 0.003,
+  "miss_north_km": -0.005,
+  "miss_east_km": -0.003,
   "bank_reversal": true
  },
  "inputs": {
@@ -159,44 +159,44 @@
   "name": "Shenzhou-23",
   "date": "2026-11-29",
   "kind": "prediction",
-  "description": "Predicted return of the Shenzhou-23 spacecraft from the China Space Station to the Dongfeng landing site on the pass of 2026-11-29 21:04 UTC, 2 km from the site.",
+  "description": "Predicted return of the Shenzhou-23 spacecraft from the China Space Station to the Dongfeng landing site on the pass of 2026-11-29 21:05 UTC, 2 km from the site.",
   "tle": {
    "name": "CSS forecast (Shenzhou-23 docked)",
-   "line1": "1 69180U 26113A   26328.75000000  .00000000  00000-0  23730-3 0  9998",
-   "line2": "2 69180  41.4699  66.1891 0009240 275.9017 138.7775 15.59859665    03",
-   "source": "One SGP4 set fitted to the 7 CelesTrak supplemental GP segments of the CSS (NORAD 48274, from the CMSA ephemeris, fetched 20 Nov 2026) after the reboost of 23 Nov 2026: 2026-11-23T06:00 to 2026-11-25T00:00 UTC, fit RMS 0.4 km along track; propagated 5.1 days with its fitted B*.",
-   "elements_fetched": "2026-11-20",
-   "manoeuvre_utc": "2026-11-23T05:52:00Z"
+   "line1": "1 69180U 26113A   26336.00000000  .00000000  00000-0  17206-3 0  9996",
+   "line2": "2 69180  41.4712  22.1333 0009537 336.9426 160.7515 15.59911527    06",
+   "source": "One SGP4 set fitted to the 28 CelesTrak supplemental GP segments of the CSS (NORAD 48274, from the CMSA ephemeris, fetched 27 Nov 2026): 2026-11-25T06:00 to 2026-12-02T06:00 UTC, fit RMS 0.6 km along track; propagated -2.1 days with its fitted B*.",
+   "elements_fetched": "2026-11-27",
+   "manoeuvre_utc": null
   },
   "target": {
    "landing_lat": 41.65361,
    "landing_lon": 100.75361,
    "landing_alt_km": 1.0,
    "landing_name": "Dongfeng landing site",
-   "landing_estimate_utc": "2026-11-29T21:19:46Z",
+   "landing_estimate_utc": "2026-11-29T21:20:58Z",
    "sources": [
     "Landing point of Shenzhou-20 (41 39 13 N 100 45 13 E), taken as the aim point of the Dongfeng landing site.",
     "Terrain height about 1.0 km; assumption."
    ]
   },
   "pass": {
-   "closest_utc": "2026-11-29T21:04:19Z",
-   "cross_track_km": 1.6,
+   "closest_utc": "2026-11-29T21:05:31Z",
+   "cross_track_km": 1.7,
    "subpoint": [
-    41.628,
+    41.627,
     100.753
    ],
-   "height_km": 394.6,
-   "heading_deg": 90.4,
-   "landing_estimate_utc": "2026-11-29T21:19:46Z",
+   "height_km": 394.8,
+   "heading_deg": 90.6,
+   "landing_estimate_utc": "2026-11-29T21:20:58Z",
    "drag_30pct": {
     "time_s": [
-     9.0,
-     -9.0
+     1.0,
+     -1.0
     ],
     "cross_track_km": [
      1.7,
-     1.6
+     1.7
     ]
    }
   },
@@ -239,7 +239,7 @@
   },
   "solver": {
    "mode": "prediction",
-   "t_ign_utc": "2026-11-29T20:31:01Z",
+   "t_ign_utc": "2026-11-29T20:32:13Z",
    "t_ign_note": "First guess: the Shenzhou-20 interval between ignition and the closest pass of the orbit to the site. The solver moves it.",
    "dv_ms": 138.8,
    "sigma_deg": 47.0,

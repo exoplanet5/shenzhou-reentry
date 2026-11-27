@@ -26,6 +26,7 @@ MET_MIN = -5700.0          # s before ignition: a little over one orbit of free 
 OM_SEP_BEFORE_IGNITION = 105.0   # s, forecasts: the Shenzhou-20 interval from orbital-module separation to ignition
 FORECAST_MADE = '11 Nov 2026'   # fallback for a forecast mission file without tle.elements_fetched
 T0_HALF_RANGE = 3 * 3600      # the T0 slider reaches this far either side of the model ignition, within the UTC day
+T0_PRESET_S = 60.0            # forecast T0 presets: model time and +-60 s, the size of the pass moves between CMSA ephemeris updates
 README = 'https://github.com/exoplanet5/shenzhou-reentry#readme'
 
 
@@ -245,9 +246,8 @@ def build(mission_id):
         drag = ps.get('drag_30pct')
         timing = f"±{max(abs(v) for v in drag['time_s']):.0f} s for ±30 % drag" if drag else 'not estimated'
         presets = [dict(label=f'Model {hms(t_ign)[:5]}', time=hms(t_ign))]
-        if drag:
-            k = max(abs(v) for v in drag['time_s'])
-            presets = [dict(label=f'−{k:.0f} s', time=clock(ign_s - k)), presets[0], dict(label=f'+{k:.0f} s', time=clock(ign_s + k))]
+        k = T0_PRESET_S
+        presets = [dict(label=f'−{k:.0f} s', time=clock(ign_s - k)), presets[0], dict(label=f'+{k:.0f} s', time=clock(ign_s + k))]
         summary = dict(title='Forecast summary', rows=[
             ['Deorbit ignition', '{utc:0} (solved)'],
             ['Orbit pass', f"{ps['closest_utc'][11:19]}Z · ground track {abs(ps['cross_track_km']):.1f} km {'south' if ps['cross_track_km'] > 0 else 'north'} of the site"],
@@ -268,7 +268,7 @@ def build(mission_id):
             '(138.8 m/s in 160 s) and bank magnitude (47°). The ignition time and the bank reversal are solved so that the capsule reaches the Dongfeng aim point; the landing time is an output.',
             f"Timing: a drag error of ±30 % over the days of propagation moves the pass by {timing.split(' for')[0]}; a further station manoeuvre, a different burn or entry angle, or a different "
             'pass would move it more. The free-flying spacecraft also leaves the station orbit by a few km after undocking, which is not modeled.',
-            'The T0 slider moves the Sun only: the Earth-fixed track stays. Its presets are the forecast time and the drag-error bounds.',
+            f'The T0 slider moves the Sun only: the Earth-fixed track stays. Its presets are the forecast time and ±{T0_PRESET_S:.0f} s, the size of the moves between updates of the published station ephemeris.',
             'Plasma blackout is marked between the published 80 km and 40 km heights; the orange glow illustrates the self-luminous trail and is not a brightness model.',
             'Winds, the retro-rocket pulse, attitude dynamics and the real guidance law are not modeled; the single bank reversal is a proxy for the roll-modulated entry guidance.',
         ]

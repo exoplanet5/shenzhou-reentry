@@ -1,0 +1,110 @@
+{
+ "mission": "sz23-1129",
+ "kind": "forecast",
+ "longitude_span_deg": [
+  75.0,
+  100.0
+ ],
+ "window_utc": [
+  "2026-11-29T20:59:55Z",
+  "2026-11-29T21:06:12Z"
+ ],
+ "plasma_on_line_utc": [
+  "21:00:35",
+  "21:05:27"
+ ],
+ "moon": {
+  "illuminated": 0.653,
+  "phase_deg": 252.4,
+  "elevation_deg": [
+   44.2,
+   58.8
+  ],
+  "azimuth_deg": [
+   109.5,
+   145.8
+  ],
+  "semidiameter_arcmin": [
+   16.3,
+   16.35
+  ]
+ },
+ "strip_width_km": [
+  0.37,
+  1.37
+ ],
+ "transit_s": [
+  0.106,
+  0.238
+ ],
+ "capsule_alt_km": [
+  32.3,
+  90.0
+ ],
+ "sun_el_deg": [
+  -56.9,
+  -36.7
+ ],
+ "timing_sensitivity": {
+  "note": "Centre-line shift across (left of travel positive) and along the line when the whole descent happens earlier (-) or later (+) over the same ground (T0 shift).",
+  "-60 s": {
+   "across_km": [
+    -0.06,
+    0.04
+   ],
+   "along_km": [
+    -0.62,
+    -0.15
+   ]
+  },
+  "-9 s": {
+   "across_km": [
+    -0.01,
+    0.01
+   ],
+   "along_km": [
+    -0.09,
+    -0.02
+   ]
+  },
+  "+9 s": {
+   "across_km": [
+    -0.01,
+    0.01
+   ],
+   "along_km": [
+    0.02,
+    0.09
+   ]
+  },
+  "+60 s": {
+   "across_km": [
+    -0.04,
+    0.06
+   ],
+   "along_km": [
+    0.15,
+    0.62
+   ]
+  }
+ },
+ "descent_profile_sensitivity": {
+  "max_height_difference_km": 3.1,
+  "line_shift_up_to_km": 3.2,
+  "note": "Shenzhou-20 sensitivity runs (ignition 00:45:00 / 00:46:30, US76 atmosphere) against the nominal: height at equal longitude, 76-99 E; the line moves by that times cot(Moon elevation), toward or away from the Moon."
+ },
+ "inputs": {
+  "trajectory": "out/sz23-1129_trajectory.csv",
+  "solution": "out/sz23-1129_solution.json",
+  "moon": "JPL DE440s (~/JPLDE/de440s.bsp), apparent geocentric, ITRS via skyfield",
+  "terrain": "NOAA NGDC ETOPO1 (ice surface, 1 arc-minute), subset via CoastWatch ERDDAP griddap dataset etopo180, fetched 2026-11-26",
+  "moon_radius_km": 1737.4
+ },
+ "notes": [
+  "Model forecast, not official ephemeris: the line moves with the trajectory. Within the strip the capsule crosses the Moon; on the centre line through its centre.",
+  "The strip is about a kilometre wide, while the forecast trajectory is uncertain by more: timing (see timing_sensitivity), the descent profile (descent_profile_sensitivity) and the ground track itself, which turns about the aim point between orbit updates (several km at the western end).",
+  "Before 80 km and below 40 km the capsule is dark (Earth shadow): a silhouette of 2.5 m against the Moon, a telescope target. Between 80 and 40 km it is inside its plasma sheath and self-luminous.",
+  "Terrain: ETOPO1 1 arc-minute, sea-level heights used as ellipsoidal heights (geoid tens of metres, ignored). 1 km of terrain moves the line by about cot(Moon elevation) km.",
+  "The separated service and orbital modules are not modeled. No refraction (common to Moon and capsule), no weather."
+ ]
+}

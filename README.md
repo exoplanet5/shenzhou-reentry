@@ -4,9 +4,10 @@ Physical model of a Shenzhou return from the China Space Station — deorbit bur
 lifting capsule entry, plasma blackout, parachutes and touchdown at the Dongfeng landing site — with an interactive 3D
 page. Two uses so far:
 
-- **Forecast: Shenzhou-23, 29 November 2026 (UTC).** Updated on 20 November from the station's published orbit after
-  the 23 November reboost. The pass of 29 November crosses the site at 1.6 km: touchdown 21:20 UTC (05:20 Beijing time
-  on 30 November), at night, 7.5 minutes later than the first forecast of 11 November. See [the forecast](#shenzhou-23-forecast-29-november-2026).
+- **Forecast: Shenzhou-23, 29 November 2026 (UTC).** Updated on 27 November from the station's published orbit, which
+  now reaches past the return (to 2 December) with no further manoeuvre. The pass of 29 November crosses the site at
+  1.7 km: touchdown 21:21 UTC (05:21 Beijing time on 30 November), at night, 1.2 minutes later than the 20 November
+  update. See [the forecast](#shenzhou-23-forecast-29-november-2026).
 - **Reconstruction: the uncrewed return of Shenzhou-20 on 19 January 2026** (the spacecraft with the cracked window),
   landed 01:34 UTC at 41.654 N 100.754 E.
 
@@ -32,10 +33,11 @@ and not an official schedule**.
 | `model/atmo.py`, `model/us76.py` | atmosphere models (`us76.py` is the Starship IFT-14 module) |
 | `model/missions/sz20.json` | all inputs for Shenzhou-20: element set, reported times and site, published sequence heights, vehicle data, with sources |
 | `model/missions/sz23-1129.json` | the Shenzhou-23 forecast, written by `tools/css_orbit.py` |
-| `model/elements/css_supgp_<date>.*` | CelesTrak supplemental elements of the station (NORAD 48274), as fetched on 11 and 20 Nov 2026; `css_orbit.py` uses the latest by default |
+| `model/elements/css_supgp_<date>.*` | CelesTrak supplemental elements of the station (NORAD 48274), as fetched on 11, 20 and 27 Nov 2026; `css_orbit.py` uses the latest by default |
 | `model/atmo_msis_<id>.json` | cached NRLMSIS 2.1 columns (so reruns do not need pymsis) |
 | `sz20_gp_history.json` | Space-Track element sets of SZ-20 (NORAD 63632), 14–19 Jan 2026 |
 | `tools/css_orbit.py` | station orbit forecast from the supplemental elements, passes over the site, forecast mission files |
+| `tools/lunar_transit.py`, `model/dem/` | lunar transit: the ground strip from which the capsule crosses the Moon (CSV, KML, map, JSON); ETOPO1 terrain subset |
 | `tools/refresh_forecast.py` | refresh of a forecast from new elements in one command: fetch, orbit, solve, page, figures, tests, previous-vs-new table |
 | `out/sz23_orbit_forecast.json` | the segments, the last manoeuvre and its estimated time, the fitted element set, fit residuals, drag sensitivity and every pass near the site |
 | `out/<id>_solution.json`, `out/<id>_trajectory.csv` | solved parameters, events, diagnostics; 1 s trajectory (UTC, lon/lat/WGS-84 height, speeds, Mach, load, heating, phase) |
@@ -50,51 +52,52 @@ and not an official schedule**.
 
 ## Shenzhou-23 forecast, 29 November 2026
 
-Made on 11 November 2026 and updated on 20 November with the station's newer published orbit. Shenzhou-24 is
-expected to launch around 24–25 November; Shenzhou-23, docked since 24 May, then returns with two of its crew and the
-visiting astronaut. The date is not announced. (The spacecraft that lands is Shenzhou-23, during the Shenzhou-24
-handover.)
+Made on 11 November 2026 and updated on 20 and 27 November with the station's newer published orbits. Shenzhou-23,
+docked since 24 May, returns after the Shenzhou-24 handover (Shenzhou-24 was due around 24–25 November) with two of its
+crew and the visiting astronaut. No date had been announced at the last news check, on 20 November.
 
 **Orbit.** CelesTrak fits supplemental elements for the station to the ephemeris CMSA publishes, in 6-hour segments;
-that ephemeris includes planned manoeuvres. Each segment is valid forward from its epoch. The set of 20 November has
-28 segments from 18 November 00:00 to 25 November 00:00 UTC and shows a reboost on 23 November at about 05:50 UTC,
-where the orbits before and after it meet (mean motion 15.6091 → 15.5978 rev/day, about +3.2 km). The burn falls on a
-segment boundary, so the segments still join to 1.1 km and only the step in mean motion shows it; `tools/css_orbit.py`
-now looks for both. It samples the 7 segments after the reboost and fits one SGP4 set (mean elements and B*) to them:
-0.45 km RMS along track over 1.75 days, B* 2.4e-4. That set is propagated 5.1 days.
+that ephemeris includes planned manoeuvres. Each segment is valid forward from its epoch. The set of 27 November has
+28 segments from 25 November 06:00 to 2 December 06:00 UTC, past the return, and no manoeuvre (`tools/css_orbit.py`
+looks for a position jump between segments or a step in mean motion). One SGP4 set (mean elements and B*) is fitted to
+all 28: 0.64 km RMS along track over 7 days, B* 1.7e-4. The 29 November pass lies inside the fitted span, so the set
+interpolates the published ephemeris instead of extrapolating it.
 
 ```
-1 69180U 26113A   26328.75000000  .00000000  00000-0  23730-3 0  9998
-2 69180  41.4699  66.1891 0009240 275.9017 138.7775 15.59859665    03
+1 69180U 26113A   26336.00000000  .00000000  00000-0  17206-3 0  9996
+2 69180  41.4712  22.1333 0009537 336.9426 160.7515 15.59911527    06
 ```
 
-**Changes since 11 November.** The first forecast used the set of 11 November (28 segments to 18 November, the
-13 November reboost at about 09:40 UTC, +3.3 km), fitted on the 4.5 days after the reboost and propagated 12 days. Since
-then CMSA has updated the orbit after that reboost: on 18 November the new ephemeris has the station 121 km (16 s)
-behind the old one, and the old forecast set runs 16–23 s ahead of the new segments until 23 November. The 23 November
-reboost was not in the 11 November ephemeris. It keeps the days on which the track crosses the site and moves those
-passes later.
+**Changes between forecasts.** The 11 November set reached 18 November and held the 13 November reboost (about
+09:40 UTC, +3.3 km); fitted on the 4.5 days after it, it was propagated 12 days. The 20 November set reached 25 November.
+It brought CMSA's updated orbit after the 13 November reboost (the station 16 s behind the earlier ephemeris on
+18 November) and a second reboost on 23 November at about 05:50 UTC (mean motion 15.6091 → 15.5978 rev/day, +3.2 km).
+That burn fell on a segment boundary, where only the step in mean motion showed it. The 27 November set holds no new
+manoeuvre, but CMSA's orbit after 23 November has changed again: the 20 November set runs 22 s ahead of the new
+segments on 25 November and 62 s ahead by 29 November, and the new segments carry less drag (B* 1.7e-4 against
+2.4e-4). Each update kept the days on which the track crosses the site and moved the pass later.
 
-| | 11 Nov forecast | 20 Nov forecast | change |
+| | 11 Nov | 20 Nov | 27 Nov |
 |---|---|---|---|
-| pass over the site (UTC) | 20:56:46 | 21:04:19 | +7:33 |
-| track south of the site | 2.4 km | 1.6 km | |
-| deorbit ignition | 20:24:04 | 20:30:55 | +6:51 |
-| entry, 100 km | 20:50:40 | 20:58:05 | +7:25 |
-| touchdown | 21:12:13 | 21:19:44 | +7:31 |
-| entry angle at 100 km | −2.00° | −1.97° | +0.03° |
-| drag ±30 % | ∓45 s | ∓9 s | |
+| elements reach | 18 Nov | 25 Nov | 2 Dec |
+| pass over the site (UTC) | 20:56:46 | 21:04:19 | 21:05:31 |
+| track south of the site | 2.4 km | 1.6 km | 1.7 km |
+| heading at the site | 89.1° | 90.4° | 90.6° |
+| deorbit ignition | 20:24:04 | 20:30:55 | 20:32:07 |
+| entry, 100 km | 20:50:40 | 20:58:05 | 20:59:17 |
+| touchdown | 21:12:13 | 21:19:44 | 21:20:55 |
+| entry angle at 100 km | −2.00° | −1.97° | −1.96° |
+| drag ±30 % | ∓45 s | ∓9 s | ∓1 s |
 
-The burn is at the same height (387 km), but on the raised orbit the coast from the burn to 100 km is 34 s longer, so
-the ignition moves 42 s less than the pass.
+The burn is at the same height (387 km) in all three, but on the orbit raised on 23 November the coast from the burn
+to 100 km is 34 s longer, so the ignition moved 42 s less than the pass on 20 November. The heading at the site turns
+the ground track about the aim point: 0.2° on 27 November moves it 7 km north at 76° E.
 
 **Passes.** The site lies at the top of the ground track, so the track crosses it heading east. The pass of
-29 November misses the Shenzhou-20 landing point by 1.6 km (the Shenzhou-20 pass itself missed by 2.3 km). The other
-passes of that day miss by 277 km or more. The track repeats every 46 orbits (2 days 22.7 h), so 26 November 22:23:31
-(1.6 km) and 2 December 19:44:47 (2.6 km) cross the site as well, as they did before the 23 November reboost (22:19 and
-19:34). 26 November would be a day or two after Shenzhou-24's arrival; 29 November (30 November in Beijing) fits the
-handover of about five days in recent crew rotations, and 2 December is the next pass that lines up as closely (30 November
-20:05:32 misses by 27 km).
+29 November misses the Shenzhou-20 landing point by 1.7 km (the Shenzhou-20 pass itself missed by 2.3 km). The other
+passes of that day miss by 271 km or more. The track repeats every 46 orbits (2 days 22.7 h): 26 November 22:24:09
+(1.4 km, now past) and 2 December 19:46:38 (3.2 km) cross the site as well, while 30 November 20:06:56 misses by 25 km.
+29 November (30 November in Beijing) fits the handover of about five days in recent crew rotations.
 
 **Descent.** The Shenzhou-20 reconstruction moved onto this pass: the same burn (138.8 m/s in 160 s) and bank
 magnitude (47°); the ignition time and the bank reversal are solved for the aim point; the landing time is an output.
@@ -102,9 +105,9 @@ The ignition is then put on a whole second, which moves the bank by up to 0.2°.
 
 | UTC date | pass over the site | track south of site | ignition | entry 100 km | plasma 80–40 km | touchdown | Beijing time | Sun at site |
 |---|---|---|---|---|---|---|---|---|
-| 29 Nov | 21:04:19 | 1.6 km | 20:30:55 | 20:58:05 | 20:59:22 – 21:04:16 | 21:19:44 | 30 Nov 05:19 | −37° |
+| 29 Nov | 21:05:31 | 1.7 km | 20:32:07 | 20:59:17 | 21:00:34 – 21:05:28 | 21:20:55 | 30 Nov 05:20:55 | −37° |
 
-A night landing. Entry angle −1.97° at 100 km, 3.3 g, peak heating 68 W/cm², blackout 4.9 min.
+A night landing. Entry angle −1.96° at 100 km, 3.3 g, peak heating 68 W/cm², blackout 4.9 min.
 The capsule is in the Earth's shadow throughout, so only the plasma trail's own light shows, from about 79.3° E over
 the western Tarim basin to 99° E. The map's 10° zone (sea-level sites that have some point of the 80–40 km trail at
 10° or more, Sun below the horizon) covers 1.29 million km². There is no sunlight pickup to mark.
@@ -112,14 +115,46 @@ the western Tarim basin to 99° E. The map's 10° zone (sea-level sites that hav
 **Uncertainty.**
 
 - The day and the pass are CMSA's choice; the orbit only says which passes line up.
-- Drag: ±30 % over the 5 days of propagation moves the pass by ±9 s. These are the page's T0 presets. The drag fitted
-  to the 5 days before the reboost (B* 2.7e-4) moves it by 6 s.
-- A further station manoeuvre before the return moves the pass by minutes, as the 23 November reboost did (7.5 min).
-  The published ephemeris now ends on 25 November, around Shenzhou-24's arrival: fetch it again after the docking and
-  rerun (see Reproduce).
+- Orbit: the return now lies inside the published ephemeris, so the fitted drag hardly matters (±30 % moves the pass by
+  ±1 s). CMSA's own updates matter more: this one moved the pass 72 s with no new manoeuvre; the page's T0 presets are
+  ±60 s for that reason. A manoeuvre before the return would move it by minutes. Fetch the elements again a day before the return
+  and rerun (see Reproduce).
+- Ground track: each orbit update can turn the track about the aim point; this one turned it 0.2°, 7 km at 76° E.
 - The burn and bank are Shenzhou-20's. A different entry angle changes the burn-to-landing time by tens of seconds.
 - After undocking the spacecraft leaves the station orbit by a few km; the forecast uses the station's.
 - The aim point is the Shenzhou-20 landing point. Winds are not modeled.
+
+### Lunar transit, 75–100° E
+
+![Lunar transit, 29 November](out/sz23-1129_lunar_transit.png)
+
+Where on the ground the returning capsule passes in front of the Moon (`tools/lunar_transit.py`). The Moon is waning
+gibbous (65 % lit), 44–59° up in the ESE to SE; the Sun is 37–57° below the horizon. The centre line runs 19–87 km
+north-west of the capsule's ground track, from the Pamir front south of Kashgar (20:59:55 UTC) across the Tarim basin
+and the Gobi to 100° E (21:06:12 UTC); Kashgar is 21 km north of it and Korla 82 km. Inside the strip the capsule
+crosses the Moon, on the centre line through its centre. The strip is 0.4–1.4 km wide and the crossing lasts
+0.11–0.24 s. From 21:00:35 to 21:05:27 the capsule is in its plasma sheath and crosses the Moon as a fireball; before
+and after it is a dark 2.5 m silhouette, a telescope target.
+
+- `out/sz23-1129_lunar_transit.csv`: one row per second: capsule position and phase, centre line, both limits, terrain
+  height, strip width, Moon elevation, azimuth and semi-diameter, slant range, the capsule's angular rate, the crossing
+  time and the Sun's elevation.
+- `out/sz23-1129_lunar_transit.kml`: centre line by phase, the two limits, the strip as a polygon, time marks every
+  10 s (with timestamps for the Google Earth time slider), the capsule's ground track and the landing site.
+- `out/sz23-1129_lunar_transit.json`: the ranges above, the sensitivities and the notes.
+
+**Method.** For each second the centre-line point is where the ground, the capsule and the Moon are in line, at the
+first intersection with the terrain (ETOPO1, 1 arc-minute, `model/dem/`); the lunar parallax is exact. The limits
+are where the capsule touches the Moon's limb as seen from the ground (apparent radius from there). Moon from DE440s.
+Checked against skyfield's topocentric Moon: from the centre line the capsule is within 3″ of the Moon's centre, from
+the limits within 1 % of the limb.
+
+**How far to trust it.** The strip is about a kilometre wide; the forecast is not that good. A timing error hardly
+moves the line (±60 s: 0.06 km across, 0.6 km along) but changes the time at each place by the same amount. The descent
+profile does move it: the Shenzhou-20 sensitivity runs differ by up to 3 km in height at a given longitude, which moves
+the line by up to 3 km toward or away from the Moon. The ground track itself turns about the aim point with each orbit
+update: the 27 November update moved the line 7 km north near Kashgar, 4 km near Korla and under 1 km east of 98° E.
+Treat the line as a corridor several km wide and recompute it after each forecast refresh.
 
 ## Audit of the original model (`deorbit_fit.py`, `SZ-20_reentry_trajectory.csv`)
 
@@ -251,7 +286,7 @@ python3 tools/serve.py             # http://127.0.0.1:8770/
 - T± is time from deorbit-burn ignition; the slider runs from one orbit before the burn to touchdown. Space toggles
   playback, arrows seek 10 s (300 s with Shift). Click the track or a timeline row to jump; hover the track to inspect.
 - T0 (burn ignition) can be shifted: the Earth-fixed track stays and only the Sun moves. Forecasts have three
-  presets, the model time and the ±30 % drag bounds; the reconstruction has "Actual".
+  presets, the model time and ±60 s (the size of the moves between station-ephemeris updates); the reconstruction has "Actual".
 - The cartoon follows the sequence: three modules in orbit, two for the retro burn (engine first), the capsule alone
   behind its heat shield, in its plasma sheath, scorched, then upright under the drogue and the main parachute.
 - Click any city or anywhere on the globe for its sky chart. The plasma phase is drawn as a self-luminous orange arc

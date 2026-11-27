@@ -5,185 +5,175 @@
   "used_for": "Shenzhou-23"
  },
  "source": {
-  "file": "model/elements/css_supgp_2026-11-20.tle",
+  "file": "model/elements/css_supgp_2026-11-27.tle",
   "url": "https://celestrak.org/NORAD/elements/supplemental/sup-gp.php?CATNR=48274&FORMAT=tle",
-  "fetched": "2026-11-20",
+  "fetched": "2026-11-27",
   "note": "CelesTrak supplemental GP (data source CSS-E): 6 h segments fitted to the ephemeris published by CMSA."
  },
  "segments": [
   {
    "name": "CSS [Segment 01]",
-   "epoch": "2026-11-18T00:00:00Z",
-   "mean_motion_rev_day": 15.60689527
+   "epoch": "2026-11-25T06:00:00Z",
+   "mean_motion_rev_day": 15.59685833
   },
   {
    "name": "CSS [Segment 02]",
-   "epoch": "2026-11-18T06:00:00Z",
-   "mean_motion_rev_day": 15.60751406
+   "epoch": "2026-11-25T12:00:00Z",
+   "mean_motion_rev_day": 15.59725682
   },
   {
    "name": "CSS [Segment 03]",
-   "epoch": "2026-11-18T12:00:00Z",
-   "mean_motion_rev_day": 15.60721741
+   "epoch": "2026-11-25T18:00:00Z",
+   "mean_motion_rev_day": 15.59714203
   },
   {
    "name": "CSS [Segment 04]",
-   "epoch": "2026-11-18T18:00:00Z",
-   "mean_motion_rev_day": 15.60751375
+   "epoch": "2026-11-26T00:00:00Z",
+   "mean_motion_rev_day": 15.59773692
   },
   {
    "name": "CSS [Segment 05]",
-   "epoch": "2026-11-19T00:00:00Z",
-   "mean_motion_rev_day": 15.60730588
+   "epoch": "2026-11-26T06:00:00Z",
+   "mean_motion_rev_day": 15.59733673
   },
   {
    "name": "CSS [Segment 06]",
-   "epoch": "2026-11-19T06:00:00Z",
-   "mean_motion_rev_day": 15.60778169
+   "epoch": "2026-11-26T12:00:00Z",
+   "mean_motion_rev_day": 15.59748982
   },
   {
    "name": "CSS [Segment 07]",
-   "epoch": "2026-11-19T12:00:00Z",
-   "mean_motion_rev_day": 15.6078504
+   "epoch": "2026-11-26T18:00:00Z",
+   "mean_motion_rev_day": 15.59737525
   },
   {
    "name": "CSS [Segment 08]",
-   "epoch": "2026-11-19T18:00:00Z",
-   "mean_motion_rev_day": 15.60799777
+   "epoch": "2026-11-27T00:00:00Z",
+   "mean_motion_rev_day": 15.59800326
   },
   {
    "name": "CSS [Segment 09]",
-   "epoch": "2026-11-20T00:00:00Z",
-   "mean_motion_rev_day": 15.60783361
+   "epoch": "2026-11-27T06:00:00Z",
+   "mean_motion_rev_day": 15.59749996
   },
   {
    "name": "CSS [Segment 10]",
-   "epoch": "2026-11-20T06:00:00Z",
-   "mean_motion_rev_day": 15.60812916
+   "epoch": "2026-11-27T12:00:00Z",
+   "mean_motion_rev_day": 15.59793039
   },
   {
    "name": "CSS [Segment 11]",
-   "epoch": "2026-11-20T12:00:00Z",
-   "mean_motion_rev_day": 15.6082715
+   "epoch": "2026-11-27T18:00:00Z",
+   "mean_motion_rev_day": 15.59773466
   },
   {
    "name": "CSS [Segment 12]",
-   "epoch": "2026-11-20T18:00:00Z",
-   "mean_motion_rev_day": 15.60835035
+   "epoch": "2026-11-28T00:00:00Z",
+   "mean_motion_rev_day": 15.59836292
   },
   {
    "name": "CSS [Segment 13]",
-   "epoch": "2026-11-21T00:00:00Z",
-   "mean_motion_rev_day": 15.60833749
+   "epoch": "2026-11-28T06:00:00Z",
+   "mean_motion_rev_day": 15.59794299
   },
   {
    "name": "CSS [Segment 14]",
-   "epoch": "2026-11-21T06:00:00Z",
-   "mean_motion_rev_day": 15.60863934
+   "epoch": "2026-11-28T12:00:00Z",
+   "mean_motion_rev_day": 15.59812483
   },
   {
    "name": "CSS [Segment 15]",
-   "epoch": "2026-11-21T12:00:00Z",
-   "mean_motion_rev_day": 15.60880231
+   "epoch": "2026-11-28T18:00:00Z",
+   "mean_motion_rev_day": 15.59807089
   },
   {
    "name": "CSS [Segment 16]",
-   "epoch": "2026-11-21T18:00:00Z",
-   "mean_motion_rev_day": 15.60869904
+   "epoch": "2026-11-29T00:00:00Z",
+   "mean_motion_rev_day": 15.59877334
   },
   {
    "name": "CSS [Segment 17]",
-   "epoch": "2026-11-22T00:00:00Z",
-   "mean_motion_rev_day": 15.60879871
+   "epoch": "2026-11-29T06:00:00Z",
+   "mean_motion_rev_day": 15.59827383
   },
   {
    "name": "CSS [Segment 18]",
-   "epoch": "2026-11-22T06:00:00Z",
-   "mean_motion_rev_day": 15.60878954
+   "epoch": "2026-11-29T12:00:00Z",
+   "mean_motion_rev_day": 15.59858211
   },
   {
    "name": "CSS [Segment 19]",
-   "epoch": "2026-11-22T12:00:00Z",
-   "mean_motion_rev_day": 15.60923914
+   "epoch": "2026-11-29T18:00:00Z",
+   "mean_motion_rev_day": 15.59830312
   },
   {
    "name": "CSS [Segment 20]",
-   "epoch": "2026-11-22T18:00:00Z",
-   "mean_motion_rev_day": 15.60910602
+   "epoch": "2026-11-30T00:00:00Z",
+   "mean_motion_rev_day": 15.59885409
   },
   {
    "name": "CSS [Segment 21]",
-   "epoch": "2026-11-23T00:00:00Z",
-   "mean_motion_rev_day": 15.6093669
+   "epoch": "2026-11-30T06:00:00Z",
+   "mean_motion_rev_day": 15.59858754
   },
   {
    "name": "CSS [Segment 22]",
-   "epoch": "2026-11-23T06:00:00Z",
-   "mean_motion_rev_day": 15.59778257
+   "epoch": "2026-11-30T12:00:00Z",
+   "mean_motion_rev_day": 15.59887116
   },
   {
    "name": "CSS [Segment 23]",
-   "epoch": "2026-11-23T12:00:00Z",
-   "mean_motion_rev_day": 15.59809579
+   "epoch": "2026-11-30T18:00:00Z",
+   "mean_motion_rev_day": 15.59861551
   },
   {
    "name": "CSS [Segment 24]",
-   "epoch": "2026-11-23T18:00:00Z",
-   "mean_motion_rev_day": 15.59795155
+   "epoch": "2026-12-01T00:00:00Z",
+   "mean_motion_rev_day": 15.59914687
   },
   {
    "name": "CSS [Segment 25]",
-   "epoch": "2026-11-24T00:00:00Z",
-   "mean_motion_rev_day": 15.59838923
+   "epoch": "2026-12-01T06:00:00Z",
+   "mean_motion_rev_day": 15.59889927
   },
   {
    "name": "CSS [Segment 26]",
-   "epoch": "2026-11-24T06:00:00Z",
-   "mean_motion_rev_day": 15.59822196
+   "epoch": "2026-12-01T12:00:00Z",
+   "mean_motion_rev_day": 15.59911239
   },
   {
    "name": "CSS [Segment 27]",
-   "epoch": "2026-11-24T12:00:00Z",
-   "mean_motion_rev_day": 15.59856363
+   "epoch": "2026-12-01T18:00:00Z",
+   "mean_motion_rev_day": 15.59890272
   },
   {
    "name": "CSS [Segment 28]",
-   "epoch": "2026-11-24T18:00:00Z",
-   "mean_motion_rev_day": 15.59834185
+   "epoch": "2026-12-02T00:00:00Z",
+   "mean_motion_rev_day": 15.59937004
   }
  ],
- "manoeuvre": {
-  "segment": "CSS [Segment 21]",
-  "window_utc": [
-   "2026-11-23T00:00:00Z",
-   "2026-11-23T06:00:00Z"
-  ],
-  "time_utc_estimate": "2026-11-23T05:52:00Z",
-  "orbits_apart_km": 0.28,
-  "mean_motion_before": 15.609106,
-  "mean_motion_after": 15.597783
- },
+ "manoeuvre": null,
  "fit": {
-  "epoch": "2026-11-24T18:00:00Z",
-  "line1": "1 69180U 26113A   26328.75000000  .00000000  00000-0  23730-3 0  9998",
-  "line2": "2 69180  41.4699  66.1891 0009240 275.9017 138.7775 15.59859665    03",
-  "bstar": 0.00023729635061844916,
-  "mean_motion_rev_day": 15.598596651971238,
-  "mean_altitude_km": 388.1,
-  "samples": 252,
+  "epoch": "2026-12-02T00:00:00Z",
+  "line1": "1 69180U 26113A   26336.00000000  .00000000  00000-0  17206-3 0  9996",
+  "line2": "2 69180  41.4712  22.1333 0009537 336.9426 160.7515 15.59911527    06",
+  "bstar": 0.00017205800603775723,
+  "mean_motion_rev_day": 15.599115265966251,
+  "mean_altitude_km": 387.9,
+  "samples": 1008,
   "span_utc": [
-   "2026-11-23T06:00:00Z",
-   "2026-11-25T00:00:00Z"
+   "2026-11-25T06:00:00Z",
+   "2026-12-02T06:00:00Z"
   ],
   "rms_rtn_km": [
-   0.095,
-   0.446,
-   0.18
+   0.206,
+   0.637,
+   0.267
   ],
   "max_rtn_km": [
-   0.235,
-   1.27,
-   0.434
+   0.568,
+   2.006,
+   0.854
   ]
  },
  "site": {
@@ -194,70 +184,70 @@
  },
  "passes": [
   {
-   "closest_utc": "2026-11-29T19:27:28Z",
-   "cross_track_km": 277.2,
+   "closest_utc": "2026-11-29T19:28:39Z",
+   "cross_track_km": 270.8,
    "subpoint": [
-    39.246,
-    101.665
+    39.299,
+    101.635
    ],
    "height_km": 392.6,
-   "heading_deg": 74.1,
-   "landing_estimate_utc": "2026-11-29T19:42:55Z",
+   "heading_deg": 74.3,
+   "landing_estimate_utc": "2026-11-29T19:44:06Z",
    "drag_30pct": {
     "time_s": [
-     9.0,
-     -9.0
+     1.0,
+     -2.0
     ],
     "cross_track_km": [
-     276.3,
-     278.0
+     270.7,
+     270.9
     ]
    }
   },
   {
-   "closest_utc": "2026-11-29T21:04:19Z",
-   "cross_track_km": 1.6,
+   "closest_utc": "2026-11-29T21:05:31Z",
+   "cross_track_km": 1.7,
    "subpoint": [
-    41.628,
+    41.627,
     100.753
    ],
-   "height_km": 394.6,
-   "heading_deg": 90.4,
-   "landing_estimate_utc": "2026-11-29T21:19:46Z",
+   "height_km": 394.8,
+   "heading_deg": 90.6,
+   "landing_estimate_utc": "2026-11-29T21:20:58Z",
    "drag_30pct": {
     "time_s": [
-     9.0,
-     -9.0
+     1.0,
+     -1.0
     ],
     "cross_track_km": [
      1.7,
-     1.6
+     1.7
     ]
    }
   },
   {
-   "closest_utc": "2026-11-29T22:41:10Z",
-   "cross_track_km": 304.1,
+   "closest_utc": "2026-11-29T22:42:22Z",
+   "cross_track_km": 310.7,
    "subpoint": [
-    39.024,
-    99.712
+    38.969,
+    99.679
    ],
-   "height_km": 395.1,
-   "heading_deg": 106.6,
-   "landing_estimate_utc": "2026-11-29T22:56:37Z",
+   "height_km": 395.6,
+   "heading_deg": 106.8,
+   "landing_estimate_utc": "2026-11-29T22:57:49Z",
    "drag_30pct": {
     "time_s": [
-     9.0,
-     -9.0
+     1.0,
+     -1.0
     ],
     "cross_track_km": [
-     305.0,
-     303.2
+     310.8,
+     310.6
     ]
    }
   }
  ],
  "chosen": {
-  "2026-11-29": "2026-11-29T21:04:19Z"
+  "2026-11-29": "2026-11-29T21:05:31Z"
  }
 }

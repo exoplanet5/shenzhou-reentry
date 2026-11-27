@@ -9,8 +9,9 @@
    latest file kept, nothing has changed: stop.
 2. tools/css_orbit.py for the mission's date. If the pass now misses the site by more than --max-miss km, restore the
    mission file and stop: the orbit no longer lines up that day, and choosing another day is the user's call.
-3. Solve, build the page, draw the visibility and profile figures, write docs/img/<id>_visibility.jpg (half size,
-   JPEG quality 88) when the write-up uses it, run the mission tests and the headless-Chrome test (serving docs/ on
+3. Solve, build the page, draw the visibility and profile figures, redo the lunar transit (same longitude span) when
+   out/<id>_lunar_transit.json exists, write docs/img/<id>_visibility.jpg (half size, JPEG quality 88) when the
+   write-up uses it, run the mission tests and the headless-Chrome test (serving docs/ on
    8770 for the run unless something already serves it).
 4. Print the previous and new values side by side, for the README forecast section and docs/model.html section 8.
 
@@ -134,6 +135,9 @@ def main():
     run(PY, 'tools/build_page.py')
     run(PY, 'tools/plot_visibility.py', '--id', mid)
     run(PY, 'tools/plot_profile.py', '--id', mid)
+    transit = load(f'out/{mid}_lunar_transit.json')
+    if transit:
+        run(PY, 'tools/lunar_transit.py', '--id', mid, '--lon', *(str(v) for v in transit['longitude_span_deg']))
     jpg = ROOT / 'docs' / 'img' / f'{mid}_visibility.jpg'
     if jpg.exists():
         from PIL import Image
