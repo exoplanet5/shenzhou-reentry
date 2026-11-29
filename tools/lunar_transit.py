@@ -30,7 +30,7 @@ import shenzhou_reentry as R
 
 R_MOON = 1737.4                     # km, IAU mean radius
 # map cities: name, lon, lat, label dx, dy (deg), alignment; placed for this map's line labels (time labels above the line)
-CITIES = [('Kashgar', 75.99, 39.47, -0.16, 0.0, 'right'), ('Aksu', 80.26, 41.17, 0.22, 0.0, 'left'), ('Kuqa', 82.96, 41.72, 0.22, 0.12, 'left'),
+CITIES = [('Kashgar', 75.99, 39.47, 0.16, 0.25, 'left'), ('Aksu', 80.26, 41.17, 0.22, 0.0, 'left'), ('Kuqa', 82.96, 41.72, 0.22, 0.12, 'left'),
           ('Korla', 86.15, 41.77, 0.22, 0.18, 'left'), ('Ürümqi', 87.60, 43.80, 0.22, 0.0, 'left'), ('Turpan', 89.19, 42.95, 0.22, -0.12, 'left'),
           ('Hami', 93.51, 42.82, 0.22, -0.14, 'left'), ('Dunhuang', 94.66, 40.14, 0.0, -0.22, 'center'), ('Jiuquan', 98.49, 39.73, 0.0, 0.22, 'center'),
           ('Ejin Banner', 101.07, 41.95, 0.45, 0.75, 'right'), ('Hotan', 79.93, 37.12, 0.22, 0.0, 'left'), ('Ruoqiang', 88.17, 39.02, 0.22, -0.12, 'left'),
@@ -283,14 +283,18 @@ def plot(path, name, rows, sol, met, lon, lat, alt, plasma, ext, t_ign):
         axis.plot(L[:, 1], L[:, 0], color='white', lw=lw, alpha=0.9, zorder=6)
         axis.plot(Rr[:, 1], Rr[:, 0], color='white', lw=lw, alpha=0.9, zorder=6)
     draw_line(ax, 1.6)
-    for r in rows:
-        if r['utc'].second % 10 == 0:
-            big = r['utc'].second == 0
-            ax.plot(r['lon'], r['lat'], 'o', ms=3.6 if big else 2.2, mfc='white', mec=(0, 0, 0, 0.8), mew=0.6, zorder=7)
-            if big:
-                st.label(ax, r['lon'], r['lat'] + 0.32, f"{r['utc']:%H:%M:%S}", size=8, ha='center', va='bottom')
+    # label boxes in data units (Menlo: 0.6 em per character), to keep minute labels off city labels and each other
+    gx, gy = (x1 - x0) / ax_w, (y1 - y0) / ax_h
+    placed = []
+    def box(x, y, text, size, ha, va):
+        w, h = len(text) * size * 0.6 / 72 * gx, size * 1.25 / 72 * gy
+        xl = x - w / 2 if ha == 'center' else (x - w if ha == 'right' else x)
+        yb = y - h / 2 if va == 'center' else (y if va == 'bottom' else y - h)
+        return (xl, xl + w, yb, yb + h)
+    clear = lambda b: not any(b[0] < c[1] and c[0] < b[1] and b[2] < c[3] and c[2] < b[3] for c in placed)
     st.star(ax, *site, st.SUN, ms=13)
     st.label(ax, site[0] - 0.25, site[1] - 0.42, 'Dongfeng', size=8.5, color=st.SUN, ha='center', va='top')
+    placed.append(box(site[0] - 0.25, site[1] - 0.42, 'Dongfeng', 8.5, 'center', 'top'))
     # inset, upper left (clear of the line, which stays south of it): a 44 km stretch of the strip around the peak-heating second
     iw, ih = 0.27, 0.36
     ibox = [0.008, 1 - 0.014 - ih, iw, ih]
@@ -306,6 +310,15 @@ def plot(path, name, rows, sol, met, lon, lat, alt, plasma, ext, t_ign):
             continue
         ax.plot(cx, cy, 'o', ms=3.0, mfc='#c9ccd1', mec=(8 / 255, 10 / 255, 14 / 255, 0.9), mew=0.8, zorder=7)
         st.label(ax, cx + dx, cy + dy, nm, size=7.5, color='#e3e7eb', ha=ha)
+        placed += [box(cx + dx, cy + dy, nm, 7.5, ha, 'center'), box(cx, cy, 'o', 7.5, 'center', 'center')]
+    for r in rows:                                                    # dots every 10 s; minute labels where they fit
+        if r['utc'].second % 10 == 0:
+            big = r['utc'].second == 0
+            ax.plot(r['lon'], r['lat'], 'o', ms=3.6 if big else 2.2, mfc='white', mec=(0, 0, 0, 0.8), mew=0.6, zorder=7)
+            b = box(r['lon'], r['lat'] + 0.32, f"{r['utc']:%H:%M:%S}", 8, 'center', 'bottom')
+            if big and clear(b):
+                st.label(ax, r['lon'], r['lat'] + 0.32, f"{r['utc']:%H:%M:%S}", size=8, ha='center', va='bottom')
+                placed.append(b)
     pk = min(rows, key=lambda r: abs(r['t'] - ev['peak_heating']['met']))
     ins = ax.inset_axes(ibox)
     ins.set_zorder(20)
@@ -470,7 +483,11 @@ def main():
 
     # ---- map
     la_all = [r['lat'] for r in out_rows] + [r['cap'][0] for r in out_rows]
-    ext = (lo_min - 0.6, lo_max + 1.6, math.floor(min(la_all) - 2.2), math.ceil(max(la_all) + 2.0))
+    x0, x1, y0, y1 = lo_min - 0.6, lo_max + 1.6, math.floor(min(la_all) - 2.2), math.ceil(max(la_all) + 2.0)
+    # room for the upper-left inset (27 % of the width, the top 36 % of the height) above the line and its time labels
+    while any((r['lon'] - x0) / (x1 - x0) < 0.29 and (r['lat'] + 0.45 - y0) / (y1 - y0) > 0.59 for r in out_rows):
+        y1 += 1
+    ext = (x0, x1, y0, y1)
     wpx, hpx = plot(out / f'{a.id}_lunar_transit.png', name, out_rows, sol, met, lon, lat, alt, plasma, ext, t_ign)
     print(f"{len(out_rows)} s, {meta['window_utc'][0][11:19]}-{meta['window_utc'][1][11:19]} UTC; Moon {line.illum * 100:.0f}% lit, el {min(els):.1f}-{max(els):.1f} deg; "
           f"strip {meta['strip_width_km']} km; crossing {meta['transit_s']} s")

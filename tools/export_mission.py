@@ -238,7 +238,7 @@ def build(mission_id):
     common_rows = [
         ['Deorbit burn', f"{d['dv_ms']:.1f} m/s in {d['burn_s']:.0f} s · perigee {d['deorbit_perigee_km']:.0f} km"],
         ['Entry interface', f"{{utc:{t_ei}}} · {d['ei_v_inertial_kms']:.2f} km/s · γ {d['ei_fpa_inertial_deg']:.2f}°"],
-        ['Bank angle', f"±{abs(d['bank_deg']):.0f}° (L/D 0.30), one reversal"],
+        ['Bank angle', f"±{abs(d['bank_deg']):.0f}° (L/D 0.30), " + (f"{len(d['bank_reversals_met'])} reversals (deadband)" if d.get('lateral') else 'one reversal')],
         ['Max deceleration', f"{d['max_g']:.1f} g"], ['Peak heating', f"{d['peak_heating_Wcm2']:.0f} W/cm² (Sutton–Graves)"],
         ['Blackout', f"{{utc:{t_b0}}} – {{utc:{t_b1}}} · {d['blackout_s'] / 60:.1f} min"], ['Parachute deploy', f"{d['v_at_chute_ms']:.0f} m/s at 10 km"]]
     if pred:
@@ -265,12 +265,13 @@ def build(mission_id):
         notes = [
             f"Forecast, not official ephemeris. {cfg['tle']['source']}",
             'The descent is the Shenzhou-20 reconstruction moved onto this pass: a 3-DOF simulation (WGS-84, J2, rotating Earth, NRLMSIS 2.1 column) with the same burn '
-            '(138.8 m/s in 160 s) and bank magnitude (47°). The ignition time and the bank reversal are solved so that the capsule reaches the Dongfeng aim point; the landing time is an output.',
+            '(138.8 m/s in 160 s) and bank magnitude (47°). The bank reverses whenever the capsule drifts out of a band a few km wide around its natural path, as entry guidance does; '
+            'the ignition time and the band\'s cross-track bias are solved so that the capsule reaches the aim point, the centroid of the crewed Dongfeng landings; the landing time is an output.',
             f"Timing: a drag error of ±30 % over the days of propagation moves the pass by {timing.split(' for')[0]}; a further station manoeuvre, a different burn or entry angle, or a different "
             'pass would move it more. The free-flying spacecraft also leaves the station orbit by a few km after undocking, which is not modeled.',
             f'The T0 slider moves the Sun only: the Earth-fixed track stays. Its presets are the forecast time and ±{T0_PRESET_S:.0f} s, the size of the moves between updates of the published station ephemeris.',
             'Plasma blackout is marked between the published 80 km and 40 km heights; the orange glow illustrates the self-luminous trail and is not a brightness model.',
-            'Winds, the retro-rocket pulse, attitude dynamics and the real guidance law are not modeled; the single bank reversal is a proxy for the roll-modulated entry guidance.',
+            'Winds, the retro-rocket pulse, attitude dynamics and the real guidance law are not modeled; instantaneous bank reversals in a cross-track band stand in for the roll-modulated entry guidance, whose deadband is not published.',
         ]
     else:
         presets = [dict(label=f'Actual {hms(t_ign)[:5]}', time=hms(t_ign))]

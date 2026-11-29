@@ -178,76 +178,76 @@
  },
  "site": {
   "name": "Dongfeng landing site",
-  "lat": 41.65361,
-  "lon": 100.75361,
-  "alt_km": 1.0
+  "lat": 41.6408,
+  "lon": 100.07353,
+  "alt_km": 0.998
  },
  "passes": [
   {
-   "closest_utc": "2026-11-29T19:28:39Z",
-   "cross_track_km": 270.8,
+   "closest_utc": "2026-11-29T19:28:31Z",
+   "cross_track_km": 285.6,
    "subpoint": [
-    39.299,
-    101.635
+    39.164,
+    101.027
    ],
-   "height_km": 392.6,
-   "heading_deg": 74.3,
-   "landing_estimate_utc": "2026-11-29T19:44:06Z",
+   "height_km": 392.5,
+   "heading_deg": 73.8,
+   "landing_estimate_utc": "2026-11-29T19:43:58Z",
    "drag_30pct": {
     "time_s": [
      1.0,
      -2.0
     ],
     "cross_track_km": [
-     270.7,
-     270.9
+     285.5,
+     285.7
     ]
    }
   },
   {
-   "closest_utc": "2026-11-29T21:05:31Z",
-   "cross_track_km": 1.7,
+   "closest_utc": "2026-11-29T21:05:23Z",
+   "cross_track_km": -0.1,
    "subpoint": [
-    41.627,
-    100.753
+    41.63,
+    100.074
    ],
-   "height_km": 394.8,
-   "heading_deg": 90.6,
-   "landing_estimate_utc": "2026-11-29T21:20:58Z",
+   "height_km": 394.7,
+   "heading_deg": 90.1,
+   "landing_estimate_utc": "2026-11-29T21:20:50Z",
    "drag_30pct": {
     "time_s": [
      1.0,
-     -1.0
+     -2.0
     ],
     "cross_track_km": [
-     1.7,
-     1.7
+     -0.1,
+     -0.1
     ]
    }
   },
   {
-   "closest_utc": "2026-11-29T22:42:22Z",
-   "cross_track_km": 310.7,
+   "closest_utc": "2026-11-29T22:42:14Z",
+   "cross_track_km": 292.5,
    "subpoint": [
-    38.969,
-    99.679
+    39.107,
+    99.086
    ],
    "height_km": 395.6,
-   "heading_deg": 106.8,
-   "landing_estimate_utc": "2026-11-29T22:57:49Z",
+   "heading_deg": 106.3,
+   "landing_estimate_utc": "2026-11-29T22:57:41Z",
    "drag_30pct": {
     "time_s": [
      1.0,
      -1.0
     ],
     "cross_track_km": [
-     310.8,
-     310.6
+     292.6,
+     292.4
     ]
    }
   }
  ],
  "chosen": {
-  "2026-11-29": "2026-11-29T21:05:31Z"
+  "2026-11-29": "2026-11-29T21:05:23Z"
  }
 }

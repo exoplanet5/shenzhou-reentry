@@ -6,23 +6,23 @@
   100.0
  ],
  "window_utc": [
-  "2026-11-29T20:59:55Z",
-  "2026-11-29T21:06:12Z"
+  "2026-11-29T20:59:54Z",
+  "2026-11-29T21:07:28Z"
  ],
  "plasma_on_line_utc": [
-  "21:00:35",
-  "21:05:27"
+  "21:00:25",
+  "21:05:19"
  ],
  "moon": {
   "illuminated": 0.653,
   "phase_deg": 252.4,
   "elevation_deg": [
    44.2,
-   58.8
+   59.1
   ],
   "azimuth_deg": [
    109.5,
-   145.8
+   146.1
   ],
   "semidiameter_arcmin": [
    16.3,
@@ -30,31 +30,31 @@
   ]
  },
  "strip_width_km": [
-  0.37,
-  1.37
+  0.15,
+  1.59
  ],
  "transit_s": [
-  0.106,
-  0.238
+  0.107,
+  0.732
  ],
  "capsule_alt_km": [
-  32.3,
-  90.0
+  14.4,
+  87.8
  ],
  "sun_el_deg": [
   -56.9,
-  -36.7
+  -36.5
  ],
  "timing_sensitivity": {
   "note": "Centre-line shift across (left of travel positive) and along the line when the whole descent happens earlier (-) or later (+) over the same ground (T0 shift).",
   "-60 s": {
    "across_km": [
-    -0.06,
+    -0.04,
     0.04
    ],
    "along_km": [
-    -0.62,
-    -0.15
+    -0.61,
+    -0.06
    ]
   },
   "-9 s": {
@@ -64,7 +64,7 @@
    ],
    "along_km": [
     -0.09,
-    -0.02
+    -0.01
    ]
   },
   "+9 s": {
@@ -73,18 +73,18 @@
     0.01
    ],
    "along_km": [
-    0.02,
+    0.01,
     0.09
    ]
   },
   "+60 s": {
    "across_km": [
     -0.04,
-    0.06
+    0.04
    ],
    "along_km": [
-    0.15,
-    0.62
+    0.06,
+    0.6
    ]
   }
  },

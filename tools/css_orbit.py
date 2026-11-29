@@ -35,6 +35,15 @@ import shenzhou_reentry as R
 SEGMENT_H = 6.0                    # each supplemental segment covers the 6 h after its epoch
 STEP_N = 0.004                     # rev/day: a mean-motion step larger than this between segments is a manoeuvre
 LANDING_AFTER_PASS_S = 927.0       # Shenzhou-20: touchdown 01:34:30, its orbit's closest pass 01:19:03 UTC
+SITES_KML = ROOT / 'SZ-landing-site.kml'                    # recorded Shenzhou landing points
+CREWED = ('Shenzhou-15', 'Shenzhou-16', 'Shenzhou-17', 'Shenzhou-18', 'Shenzhou-21', 'Shenzhou-22')
+# Deadband lateral guidance for the forecast descent (model/shenzhou_reentry.py, solver.lateral): the bank reverses when
+# the cross-track offset from the natural path, predicted 30 s ahead, leaves a band of +-3 km at orbital speed
+# narrowing to +-1 km at 2 km/s; reversals at least 15 s apart (roll time); none below 0.5 km/s.
+LATERAL = dict(mode='deadband', deadband_hi_km=3.0, deadband_lo_km=1.0, v_hi_kms=7.0, v_lo_kms=2.0, v_stop_kms=0.5,
+               lookahead_s=30.0, min_gap_s=15.0,
+               note='Stand-in for the unpublished entry guidance: bank reversals keep the capsule within a few km of its natural path '
+                    '(lift L/D cos(bank) in the vertical plane); a cross-track bias, ramped in along the path, is solved for the aim point.')
 IGNITION_BEFORE_PASS_S = 1998.0    # Shenzhou-20: ignition 00:45:45, same pass
 
 
@@ -159,6 +168,26 @@ def fit(segs, satnum):
                                max_rtn_km=[round(float(v), 3) for v in np.abs(r).max(0)])
 
 
+def crewed_aim(path=SITES_KML, names=CREWED):
+    """Aim point of a crewed return: the centroid of the recorded crewed landing points at Dongfeng (the uncrewed
+    Shenzhou-20 and Shenzhou-19 landed elsewhere). Terrain height from the ETOPO1 subset. Returns (lat, lon, alt km, sources)."""
+    import xml.etree.ElementTree as ET
+    from lunar_transit import Terrain
+    ns = {'k': 'http://www.opengis.net/kml/2.2'}
+    pts = {}
+    for pm in ET.parse(path).getroot().iter('{http://www.opengis.net/kml/2.2}Placemark'):
+        lon, lat = map(float, pm.find('.//k:coordinates', ns).text.strip().split(',')[:2])
+        pts[pm.find('k:name', ns).text.strip()] = (lat, lon)
+    lat = float(np.mean([pts[n][0] for n in names]))
+    lon = float(np.mean([pts[n][1] for n in names]))
+    alt = round(Terrain()(lat, lon), 3)
+    spread = max(R.great_circle_km(lat, lon, *pts[n]) for n in names)
+    src = [f"Aim point: centroid of the recorded crewed landing points of Shenzhou-{'/'.join(n.split('-')[1] for n in names)} ({path.name}), "
+           f"all within {spread:.1f} km of it. The uncrewed Shenzhou-20 (41.654 N 100.754 E, 57 km east) and Shenzhou-19 landed away from this cluster.",
+           f"Terrain height {alt * 1000:.0f} m from ETOPO1 (1 arc-minute)."]
+    return round(lat, 5), round(lon, 5), alt, src
+
+
 def passes(sat, t0, t1, site, h_site, limit_km=400.0):
     """Closest approaches of the sub-satellite point to the site between t0 and t1 (ground distance below limit_km).
     cross_track_km is positive when the site is to the left of the direction of flight."""
@@ -223,8 +252,9 @@ def main():
     print(l2)
 
     site_cfg = json.loads(Path(a.template).read_text())
-    rep = site_cfg['reported']
-    site, h_site = (rep['landing_lat'], rep['landing_lon']), rep['landing_alt_km']
+    rep = dict(landing_name=site_cfg['reported']['landing_name'])
+    lat_c, lon_c, h_site, site_src = crewed_aim()
+    site = (lat_c, lon_c)
     d0 = min(R.utc(d + 'T00:00:00Z') for d in a.dates)
     d1 = max(R.utc(d + 'T00:00:00Z') for d in a.dates) + timedelta(days=1)
     allp = passes(sat, d0 - timedelta(hours=1), d1 + timedelta(hours=1), site, h_site)
@@ -288,15 +318,14 @@ def main():
                      elements_fetched=fetched_date(src), manoeuvre_utc=R.iso(t_man) if t_man else None),
             target=dict(landing_lat=site[0], landing_lon=site[1], landing_alt_km=h_site, landing_name=rep['landing_name'],
                         landing_estimate_utc=p['landing_estimate_utc'],
-                        sources=['Landing point of Shenzhou-20 (41 39 13 N 100 45 13 E), taken as the aim point of the Dongfeng landing site.',
-                                 'Terrain height about 1.0 km; assumption.']),
+                        sources=site_src),
             **{'pass': p},
             design=site_cfg['design'], vehicle=site_cfg['vehicle'],
             solver=dict(mode='prediction', t_ign_utc=R.iso(tc - timedelta(seconds=IGNITION_BEFORE_PASS_S)),
                         t_ign_note='First guess: the Shenzhou-20 interval between ignition and the closest pass of the orbit to the site. The solver moves it.',
                         dv_ms=138.8, sigma_deg=47.0,
-                        template_note='Burn delta-v and bank magnitude are the values solved for Shenzhou-20 (19 Jan 2026); the ignition time and the bank reversal are solved for the landing point.',
-                        t_rev_after_ei_guess_s=250.0, weights=dict(position_km=1.0)))
+                        template_note='Burn delta-v and bank magnitude are the values solved for Shenzhou-20 (19 Jan 2026); the ignition time and the cross-track bias of the lateral guidance are solved for the aim point.',
+                        lateral=LATERAL, weights=dict(position_km=1.0)))
         (ROOT / 'model' / 'missions' / f'{mid}.json').write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + '\n')
         print(f"wrote model/missions/{mid}.json   pass {p['closest_utc']}  cross-track {p['cross_track_km']:+.1f} km")
 

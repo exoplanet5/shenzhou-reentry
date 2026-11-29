@@ -3,8 +3,8 @@
 
 3-DOF point-mass simulation in the Earth-fixed rotating frame (WGS-84 ellipsoid, J2 gravity, Coriolis and
 centrifugal terms), a co-rotating atmosphere (NRLMSIS 2.1 column or US76), a finite constant-acceleration
-retrograde deorbit burn, capsule drag and lift with Mach-dependent coefficients and bank-angle steering with one
-reversal, then drogue and main parachutes to the terrain height of the landing site. The orbit before the burn is
+retrograde deorbit burn, capsule drag and lift with Mach-dependent coefficients and bank-angle steering (one solved
+reversal, or deadband lateral guidance), then drogue and main parachutes to the terrain height of the landing site. The orbit before the burn is
 SGP4 from the spacecraft's own element set.
 
 Reconstruction (a mission file with a "reported" block): free parameters solved against the reported landing point
@@ -21,13 +21,25 @@ delta-v and the bank magnitude are taken from an earlier reconstruction, and the
 The ignition is then put on a whole second and the bank magnitude takes up the fraction (a few tenths of a degree).
 If the reversal alone cannot reach the site (a pass well to one side), the bank magnitude is solved as well.
 
+Deadband lateral guidance (solver.lateral in the mission file; the forecasts use it): instead of one reversal, the
+bank sign flips whenever the predicted cross-track offset (now plus the drift over a look-ahead time) leaves a band
+that narrows with speed, at least a roll time after the previous reversal, as entry guidance does; below a cut-off
+speed the sign is held. The offset is measured from the capsule's natural path: the same descent flown with the
+lift's sideways part averaged out (lift L/D cos(bank) in the vertical plane), which stays within a couple of km of the
+orbit's ground track. (On the rotating Earth that path is not the great circle to the target, which bows poleward of
+it.) One long one-sided bank followed by a single reversal swings the track tens of km to one side; the band keeps it
+near the natural path. The fourth parameter is the band's centre at the end of the path, a cross-track bias in km
+(ramped in along the path), which takes up the small cross-range left between the natural path and the aim point:
+    t_ign    burn ignition time                   -> down-range
+    bias     cross-track bias of the band (km)    -> cross-range
+
     python model/shenzhou_reentry.py --mission model/missions/sz20.json --solve [--atmo msis|us76]
     python model/shenzhou_reentry.py --mission model/missions/sz20.json --export     # from the cached solution
     python model/shenzhou_reentry.py ... --solve --tign 00:45:00 --tag _0045   # other ignition times
     python model/shenzhou_reentry.py ... --nominal --tign 00:46:00 --dv 120 --sigma 45 --trev 2000
 
 Outputs (out/<id>_*): solution JSON (parameters, events, diagnostics) and a 1 s trajectory CSV."""
-import sys, json, argparse, csv
+import sys, json, argparse, csv, bisect
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 import numpy as np
@@ -144,14 +156,21 @@ class Mission:
         self.rn = veh['nose_radius_m']
         self.cds_drogue, self.cds_main = veh['drogue_cds_m2'], veh['main_cds_m2']
         self.t_ref = utc(c['solver']['t_ign_utc'])                # ignition; a run may offset it by t_ign seconds
+        self.lateral = c['solver'].get('lateral')                 # deadband lateral guidance, or None (one reversal)
 
 
 class Sim:
-    """One descent. Parameters: t_ign (s after mission.t_ref), dv (m/s), sigma (deg), t_rev (s after ignition)."""
+    """One descent. Parameters: t_ign (s after mission.t_ref), dv (m/s), sigma (deg) and steer: the MET of the single
+    bank reversal (s after ignition), or under deadband lateral guidance (mission.lateral) the cross-track bias (km)."""
 
-    def __init__(self, mission, atmo, t_ign, dv, sigma, t_rev):
+    def __init__(self, mission, atmo, t_ign, dv, sigma, steer, in_plane=False):
         self.m, self.atmo = mission, atmo
-        self.t_ign, self.dv, self.sigma, self.t_rev = float(t_ign), float(dv), float(sigma), float(t_rev)
+        self.t_ign, self.dv, self.sigma = float(t_ign), float(dv), float(sigma)
+        self.in_plane = in_plane                                   # lift L/D cos(bank) in the vertical plane, no side force
+        self.guided = bool(mission.lateral) and not in_plane
+        self.bias = float(steer) if self.guided else 0.0
+        self.t_rev = 9e9 if self.guided else float(steer)
+        self.revs, self.sign0 = [], 1.0                            # guided: reversal METs and the first bank sign
         self.t0 = mission.t_ref + timedelta(seconds=self.t_ign)   # ignition UTC; MET is measured from it
         self.segments = []
 
@@ -181,7 +200,118 @@ class Sim:
         raise ValueError(phase)
 
     def bank(self, t):
+        if self.guided:
+            n = bisect.bisect_right(self.revs, t)
+            return np.radians(abs(self.sigma) * self.sign0 * (-1.0) ** n)
         return np.radians(self.sigma if t < self.t_rev else -self.sigma)
+
+    # ---- deadband lateral guidance
+    @staticmethod
+    def azimuth(y):
+        """Earth-relative velocity azimuth (deg, clockwise from north) at state y."""
+        r, v = y[:3], y[3:]
+        lat, lon, _ = geodetic(r)
+        la, lo = np.radians(lat), np.radians(lon)
+        e = np.array([-np.sin(lo), np.cos(lo), 0.0])
+        n = np.array([-np.sin(la) * np.cos(lo), -np.sin(la) * np.sin(lo), np.cos(la)])
+        return float(np.degrees(np.arctan2(v @ e, v @ n)))
+
+    def reference_path(self):
+        """The natural path: this descent with the lift's sideways part averaged out, sampled every second of the
+        entry as unit position vectors, along-path distance (km) and Earth-relative velocity azimuths."""
+        ref = Sim(self.m, self.atmo, self.t_ign, self.dv, self.sigma, 0.0, in_plane=True).run()
+        if not ref.ok:
+            raise RuntimeError('reference run failed')
+        tt = np.arange(ref.t_sep, ref.t_chute, 1.0)
+        ys = [ref.state(t)[1] for t in tt]
+        self.ref_u = np.array([y[:3] / np.linalg.norm(y[:3]) for y in ys])
+        self.ref_psi = np.unwrap(np.radians([self.azimuth(y) for y in ys]))
+        self.ref_s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(self.ref_u, axis=0), axis=1))] * A_E
+        self.ref_land = ref.land
+
+    def path_frame(self, y):
+        """Position relative to the natural path at its nearest point (linear between samples): cross-track km
+        (positive to the right of the path), along-path km, heading error deg (positive to the right)."""
+        u = y[:3] / np.linalg.norm(y[:3])
+        U = self.ref_u
+        k = int(np.argmax(U @ u))
+        j = k + 1 if k + 1 < len(U) and (k == 0 or U[k + 1] @ u > U[k - 1] @ u) else k - 1
+        a, b = (k, j) if j > k else (j, k)
+        d = U[b] - U[a]
+        f = float(np.clip((u - U[a]) @ d / (d @ d), 0.0, 1.0))
+        n_right = np.cross(U[b], U[a])
+        n_right /= np.linalg.norm(n_right)
+        x = A_E * float(np.arcsin(np.clip(u @ n_right, -1.0, 1.0)))
+        along = self.ref_s[a] + f * (self.ref_s[b] - self.ref_s[a])
+        psi_ref = np.degrees(self.ref_psi[a] + f * (self.ref_psi[b] - self.ref_psi[a]))
+        return x, along, (self.azimuth(y) - psi_ref + 180.0) % 360.0 - 180.0
+
+    def deadband(self, y):
+        """Half-width of the cross-track band (km): narrows linearly with Earth-relative speed; held open below the
+        cut-off speed (no more reversals)."""
+        L = self.m.lateral
+        v = float(np.linalg.norm(y[3:]))
+        if v < L['v_stop_kms']:
+            return 1e6
+        f = np.clip((v - L['v_lo_kms']) / (L['v_hi_kms'] - L['v_lo_kms']), 0.0, 1.0)
+        return L['deadband_lo_km'] + f * (L['deadband_hi_km'] - L['deadband_lo_km'])
+
+    def lateral_g(self, y, sgn):
+        """Reversal function for the current bank sign: the predicted cross-track offset (now plus the drift over the
+        look-ahead time at the current heading error) against the edge of the band the bank is driving toward. The
+        band is centred on the bias offset, ramped in along the path. Crosses zero where the bank must reverse."""
+        L = self.m.lateral
+        x, along, e = self.path_frame(y)
+        x_pred = x + float(np.linalg.norm(y[3:])) * np.sin(np.radians(e)) * L['lookahead_s']
+        c = self.bias * min(along / self.ref_s[-1], 1.0)
+        return x_pred - (c + self.deadband(y)) if sgn > 0 else x_pred - (c - self.deadband(y))
+
+    def _entry_guided(self, t_start, y0, max_step=2.0):
+        """Entry from service-module separation to the parachute height, integrated piece by piece between bank
+        reversals; each reversal is a state event where the predicted cross-track offset reaches the edge of the
+        band, at least min_gap_s after the previous one (the roll time)."""
+        m, L = self.m, self.m.lateral
+        self.revs = []
+        self.reference_path()
+        self.sign0 = 1.0 if self.bias >= 0 else -1.0
+        t, y = t_start, y0
+
+        def stop(t, y):
+            return geodetic(y[:3])[2] - m.h_chute
+        stop.terminal, stop.direction = True, -1
+        integrate = lambda t0, t1, y, ev: solve_ivp(self.rhs('entry'), (t0, t1), y, method='DOP853', rtol=1e-9, atol=1e-9,
+                                                    max_step=max_step, dense_output=True, events=ev)
+        for _ in range(400):
+            sgn = self.sign0 * (-1.0) ** len(self.revs)
+            if self.revs and t < self.revs[-1] + L['min_gap_s']:          # hold the new sign through the roll
+                sol = integrate(t, self.revs[-1] + L['min_gap_s'], y, [stop])
+                if len(sol.t_events[0]):
+                    te = float(sol.t_events[0][0])
+                    self.segments.append(('entry', t, te, sol))
+                    return te, sol.y_events[0][0]
+                self.segments.append(('entry', t, float(sol.t[-1]), sol))
+                t, y = float(sol.t[-1]), sol.y[:, -1]
+                continue
+            if sgn * self.lateral_g(y, sgn) > 0:                               # already past the edge: reverse now
+                self.revs.append(t)
+                continue
+
+            def rev(t, y, sgn=sgn):
+                return self.lateral_g(y, sgn)
+            rev.terminal, rev.direction = True, (1 if sgn > 0 else -1)
+            sol = integrate(t, t + 7200.0, y, [stop, rev])
+            if len(sol.t_events[0]):
+                te = float(sol.t_events[0][0])
+                self.segments.append(('entry', t, te, sol))
+                return te, sol.y_events[0][0]
+            if len(sol.t_events[1]):
+                te = float(sol.t_events[1][0])
+                self.segments.append(('entry', t, te, sol))
+                self.revs.append(te)
+                t, y = te, sol.y_events[1][0]
+                continue
+            return None
+        raise RuntimeError('more than 400 guidance steps')
 
     def accel(self, t, y, phase, diag=False):
         r, v = y[:3], y[3:]
@@ -204,7 +334,10 @@ class Sim:
             l0 /= np.linalg.norm(l0)
             side = np.cross(vh, l0)
             s = self.bank(t) if phase == 'entry' else 0.0
-            aero = -D * vh + ld * D * (np.cos(s) * l0 + np.sin(s) * side)
+            if self.in_plane and phase == 'entry':
+                aero = -D * vh + ld * D * np.cos(np.radians(self.sigma)) * l0
+            else:
+                aero = -D * vh + ld * D * (np.cos(s) * l0 + np.sin(s) * side)
             q = 0.5 * rho * V * V
             a = a + aero
         if diag:
@@ -234,7 +367,7 @@ class Sim:
         if out is None:
             return self
         self.t_sep, y = out
-        out = self._segment('entry', self.t_sep, y, m.h_chute, 2.0)
+        out = self._entry_guided(self.t_sep, y) if self.guided else self._segment('entry', self.t_sep, y, m.h_chute, 2.0)
         if out is None:
             return self
         self.t_chute, y = out
@@ -372,9 +505,29 @@ def newton2(f, x, steps, lo, hi, tol=0.02, max_iter=25):
     return x, float(np.hypot(*r))
 
 
+def solve_prediction_guided(mission, atmo):
+    """Deadband lateral guidance: solve the ignition time (down-range) and the cross-track bias (cross-range) for the
+    aim point with the burn delta-v and bank magnitude given; then put the ignition on a whole second and let the bank
+    magnitude and the bias take up the fraction. Returns (t_ign, [dv, sigma, bias_km])."""
+    sv = mission.cfg['solver']
+    dv, sig = sv['dv_ms'], abs(sv['sigma_deg'])
+
+    def miss(t_ign, sigma, bias):
+        s = Sim(mission, atmo, t_ign, dv, sigma, bias).run()
+        return np.array(offsets_km(s.land[0], s.land[1], *mission.site)) if s.ok else np.array([1e3, 1e3])
+    x, km = newton2(lambda x: miss(x[0], sig, x[1]), [0.0, 0.0], [2.0, 0.5], [-900.0, -40.0], [900.0, 40.0])
+    print(f'  deadband guidance: ignition {x[0]:+.1f} s  cross-track bias {x[1]:+.2f} km  miss {km:.3f} km', flush=True)
+    t_whole = float(round(x[0]))
+    y, km = newton2(lambda y: miss(t_whole, y[0], y[1]), [sig, x[1]], [0.5, 0.5], [0.5 * sig, -40.0], [1.5 * sig, 40.0])
+    print(f'  ignition on the whole second {t_whole:+.0f} s: bank {y[0]:.2f} deg  cross-track bias {y[1]:+.2f} km  miss {km:.3f} km', flush=True)
+    return t_whole, [dv, y[0], y[1]]
+
+
 def solve_prediction(mission, atmo):
     """Solve the ignition time (s after the first guess) and the bank reversal for the landing point, with the burn
     delta-v and the bank magnitude given. Both bank directions are tried. Returns (t_ign, [dv, sigma, t_rev])."""
+    if mission.lateral:
+        return solve_prediction_guided(mission, atmo)
     sv = mission.cfg['solver']
     dv = sv['dv_ms']
 
@@ -454,7 +607,7 @@ def events_and_diag(s, mission, atmo_name):
         ('shield', s.t_shield, f'Heat shield jettison, {m.h_shield:.0f} km'),
         ('landing', s.t_land, 'Touchdown'),
     ]
-    events = [dict(key=k, met=round(float(t), 1), utc=iso(s.t0 + timedelta(seconds=float(t))), label=lbl)
+    events = [dict(key=k, met=round(float(t), 2), utc=iso(s.t0 + timedelta(seconds=float(t))), label=lbl)
               for k, t, lbl in ev if t is not None]
     m0 = m.m_rm + m.m_sm
     diag = dict(
@@ -468,7 +621,9 @@ def events_and_diag(s, mission, atmo_name):
         ei_v_relative_kms=round(ei['v_rel'], 4), ei_fpa_inertial_deg=round(ei['fpa_in'], 3),
         ei_fpa_relative_deg=round(ei['fpa_rel'], 3), ei_range_to_site_km=round(ei['range_km'], 1),
         gamma_ref_km=m.gamma_ref_km, gamma_at_ref_deg=round(gref['fpa_in'], 3), gamma_target_deg=m.gamma_ref,
-        bank_deg=round(s.sigma, 2), bank_reversal_met=round(s.t_rev, 1),
+        bank_deg=round(s.sigma, 2),
+        **(dict(lateral='deadband', cross_track_bias_km=round(s.bias, 3), bank_first_sign=int(s.sign0),
+                bank_reversals_met=[round(float(t), 1) for t in s.revs]) if s.guided else dict(bank_reversal_met=round(s.t_rev, 1))),
         max_g=round(float(G[i_g]), 2), max_g_alt_km=round(rec[i_g]['alt'], 1), max_g_mach=round(rec[i_g]['mach'], 1),
         peak_heating_Wcm2=round(float(Q[i_q]), 1), peak_heating_alt_km=round(rec[i_q]['alt'], 1), peak_heating_mach=round(rec[i_q]['mach'], 1),
         blackout_s=round(t_b1 - t_b0, 1) if t_b0 and t_b1 else None,
@@ -483,7 +638,7 @@ def events_and_diag(s, mission, atmo_name):
     )
     if m.prediction:
         del diag['target_utc']
-        diag.update(bank_reversal=bool(s.t_rev < s.t_chute))
+        diag.update(bank_reversal=bool(s.revs) if s.guided else bool(s.t_rev < s.t_chute))
     else:
         diag.update(landing_time_error_s=round((t_land_utc - m.t_land_rep).total_seconds(), 1),
                     ignition_after_om_separation_s=round((s.t0 - m.t_omsep_rep).total_seconds(), 1),
@@ -543,7 +698,8 @@ def main():
         raise SystemExit('run failed (no touchdown)')
     events, diag = events_and_diag(s, mission, atmo.describe)
     print(f"ignition {diag['t_ign_utc']}" + ('' if mission.prediction else f" ({diag['ignition_after_om_separation_s']:+.0f} s after reported OM separation)") + f"  dv {diag['dv_ms']} m/s  "
-          f"bank {diag['bank_deg']:+.1f} deg" + (f" reversing at T+{diag['bank_reversal_met']:.0f} s" if s.t_rev < s.t_chute else ', no reversal') + f"  perigee {diag['deorbit_perigee_km']} km")
+          f"bank {diag['bank_deg']:+.1f} deg" + (f", {len(s.revs)} reversals in the deadband (bias {s.bias:+.2f} km) at T+" + ' '.join(f'{t:.0f}' for t in s.revs) if s.guided
+                                                 else f" reversing at T+{diag['bank_reversal_met']:.0f} s" if s.t_rev < s.t_chute else ', no reversal') + f"  perigee {diag['deorbit_perigee_km']} km")
     print(f"EI {events[[e['key'] for e in events].index('entry_interface')]['utc']} gamma {diag['ei_fpa_inertial_deg']} deg (rel {diag['ei_fpa_relative_deg']})  "
           f"v {diag['ei_v_inertial_kms']} km/s  range to site {diag['ei_range_to_site_km']} km")
     print(f"max g {diag['max_g']} at {diag['max_g_alt_km']} km  peak heating {diag['peak_heating_Wcm2']} W/cm2 at {diag['peak_heating_alt_km']} km  blackout {diag['blackout_s']} s")
@@ -553,7 +709,8 @@ def main():
         print(f"  T+{e['met']:7.1f}  {e['utc'][11:19]}  {e['label']}")
     if a.solve or a.export or a.nominal:
         sol = dict(mission=mission.id, x=[float(v) for v in x], t_ign_s_from_ref=float(t_ign),
-                   parameters=dict(t_ign_utc=iso(s.t0), dv_ms=x[0], sigma_deg=x[1], t_rev_met_s=x[2]),
+                   parameters=dict(t_ign_utc=iso(s.t0), dv_ms=x[0], sigma_deg=x[1], cross_track_bias_km=x[2], reversals_met=list(s.revs)) if s.guided
+                   else dict(t_ign_utc=iso(s.t0), dv_ms=x[0], sigma_deg=x[1], t_rev_met_s=x[2]),
                    events=events, diag=diag, inputs=mission.cfg)
         sol_path.write_text(json.dumps(sol, indent=1))
         csv_path = out / f'{mission.id}_trajectory{a.tag}.csv'

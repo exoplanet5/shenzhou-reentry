@@ -3,7 +3,7 @@
   "name": "Shenzhou-23",
   "date": "2026-11-29",
   "kind": "prediction",
-  "description": "Predicted return of the Shenzhou-23 spacecraft from the China Space Station to the Dongfeng landing site on the pass of 2026-11-29 21:05 UTC, 2 km from the site.",
+  "description": "Predicted return of the Shenzhou-23 spacecraft from the China Space Station to the Dongfeng landing site on the pass of 2026-11-29 21:05 UTC, 0 km from the site.",
   "tle": {
     "name": "CSS forecast (Shenzhou-23 docked)",
     "line1": "1 69180U 26113A   26336.00000000  .00000000  00000-0  17206-3 0  9996",
@@ -13,34 +13,34 @@
     "manoeuvre_utc": null
   },
   "target": {
-    "landing_lat": 41.65361,
-    "landing_lon": 100.75361,
-    "landing_alt_km": 1.0,
+    "landing_lat": 41.6408,
+    "landing_lon": 100.07353,
+    "landing_alt_km": 0.998,
     "landing_name": "Dongfeng landing site",
-    "landing_estimate_utc": "2026-11-29T21:20:58Z",
+    "landing_estimate_utc": "2026-11-29T21:20:50Z",
     "sources": [
-      "Landing point of Shenzhou-20 (41 39 13 N 100 45 13 E), taken as the aim point of the Dongfeng landing site.",
-      "Terrain height about 1.0 km; assumption."
+      "Aim point: centroid of the recorded crewed landing points of Shenzhou-15/16/17/18/21/22 (SZ-landing-site.kml), all within 4.1 km of it. The uncrewed Shenzhou-20 (41.654 N 100.754 E, 57 km east) and Shenzhou-19 landed away from this cluster.",
+      "Terrain height 998 m from ETOPO1 (1 arc-minute)."
     ]
   },
   "pass": {
-    "closest_utc": "2026-11-29T21:05:31Z",
-    "cross_track_km": 1.7,
+    "closest_utc": "2026-11-29T21:05:23Z",
+    "cross_track_km": -0.1,
     "subpoint": [
-      41.627,
-      100.753
+      41.63,
+      100.074
     ],
-    "height_km": 394.8,
-    "heading_deg": 90.6,
-    "landing_estimate_utc": "2026-11-29T21:20:58Z",
+    "height_km": 394.7,
+    "heading_deg": 90.1,
+    "landing_estimate_utc": "2026-11-29T21:20:50Z",
     "drag_30pct": {
       "time_s": [
         1.0,
-        -1.0
+        -2.0
       ],
       "cross_track_km": [
-        1.7,
-        1.7
+        -0.1,
+        -0.1
       ]
     }
   },
@@ -83,12 +83,22 @@
   },
   "solver": {
     "mode": "prediction",
-    "t_ign_utc": "2026-11-29T20:32:13Z",
+    "t_ign_utc": "2026-11-29T20:32:05Z",
     "t_ign_note": "First guess: the Shenzhou-20 interval between ignition and the closest pass of the orbit to the site. The solver moves it.",
     "dv_ms": 138.8,
     "sigma_deg": 47.0,
-    "template_note": "Burn delta-v and bank magnitude are the values solved for Shenzhou-20 (19 Jan 2026); the ignition time and the bank reversal are solved for the landing point.",
-    "t_rev_after_ei_guess_s": 250.0,
+    "template_note": "Burn delta-v and bank magnitude are the values solved for Shenzhou-20 (19 Jan 2026); the ignition time and the cross-track bias of the lateral guidance are solved for the aim point.",
+    "lateral": {
+      "mode": "deadband",
+      "deadband_hi_km": 3.0,
+      "deadband_lo_km": 1.0,
+      "v_hi_kms": 7.0,
+      "v_lo_kms": 2.0,
+      "v_stop_kms": 0.5,
+      "lookahead_s": 30.0,
+      "min_gap_s": 15.0,
+      "note": "Stand-in for the unpublished entry guidance: bank reversals keep the capsule within a few km of its natural path (lift L/D cos(bank) in the vertical plane); a cross-track bias, ramped in along the path, is solved for the aim point."
+    },
     "weights": {
       "position_km": 1.0
     }

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom">
+<Folder>
+	<name>SZ-landing-site</name>
+	<Placemark>
+		<name>Shenzhou-22</name>
+		<Point>
+			<coordinates>100.0819444444444,41.64888888888889,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark>
+		<name>Shenzhou-21</name>
+		<Point>
+			<coordinates>100.0494444444444,41.66833333333333,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark>
+		<name>Shenzhou-20</name>
+		<Point>
+			<coordinates>100.7536111111111,41.65361111111111,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark>
+		<name>Shenzhou-19</name>
+		<Point>
+			<coordinates>101.0691666666667,41.21388888888889,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark>
+		<name>Shenzhou-18</name>
+		<Point>
+			<coordinates>100.0616666666667,41.63027777777778,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark>
+		<name>Shenzhou-17</name>
+		<Point>
+			<coordinates>100.0688055555556,41.60438888888889,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark>
+		<name>Shenzhou-16</name>
+		<Point>
+			<coordinates>100.1144444444444,41.65777777777777,0</coordinates>
+		</Point>
+	</Placemark>
+	<Placemark>
+		<name>Shenzhou-15</name>
+		<Point>
+			<coordinates>100.0648611111111,41.63513888888889,0</coordinates>
+		</Point>
+	</Placemark>
+	<atom:link rel="app" href="https://www.google.com/earth/about/versions/#earth-pro" title="Google Earth Pro 7.3.7.1327"></atom:link>
+</Folder>
+</kml>
